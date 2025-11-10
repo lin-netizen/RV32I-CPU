@@ -41,6 +41,11 @@ module lab2_tb;
   logic [15:0] imm;
   logic [4:0] rd, rs1, rs2;
   logic [3:0] opcode;
+  
+  initial begin
+    $dumpfile("wave.vcd");
+    $dumpvars(0, lab2_tb);
+  end
 
   initial begin
     // 在这里可以自定义测试输入序列，例如：
@@ -49,28 +54,67 @@ module lab2_tb;
     reset_btn = 0;
     push_btn = 0;
 
-    #100;
+    #500;
     reset_btn = 1;
-    #100;
+    #500;
     reset_btn = 0;
     #1000;  // 等待复位结束
 
-    // 样例：使用 POKE 指令为寄存器赋随机初值
-    for (int i = 1; i < 32; i = i + 1) begin
-      #100;
-      rd = i;   // only lower 5 bits
-      dip_sw = `inst_poke(rd, $urandom_range(0, 65536));
-      push_btn = 1;
-
-      #100;
-      push_btn = 0;
-
-      #1000;
-    end
 
     // TODO: 随机测试各种指令
+    // 随机选取两个寄存器作为源操作数
+    // 先分别poke再peek出来
+    rs1 = $urandom_range(1, 31);
+    rs2 = $urandom_range(1, 31);
+    imm = $urandom_range(0, 15);
+    dip_sw = `inst_poke(rs1, imm);
+    $display("Poke %0d to rs1=%0d", imm, rs1);
+    push_btn = 1;
+    #500;
+    push_btn = 0;
+    #500;
+    imm = $urandom_range(0, 15);
+    dip_sw = `inst_poke(rs2, imm);
+    $display("Poke %0d to rs2=%0d", imm, rs2);
+    push_btn = 1;
+    #500;
+    push_btn = 0;
+    #500;
 
-    #10000 $finish;
+    // peek 出来
+    dip_sw = `inst_peek(rs1, 0);
+    push_btn = 1;
+    #500;
+    push_btn = 0;
+    #500;
+    $display("rs1=%0d", leds);
+
+    dip_sw = `inst_peek(rs2, 0);
+    push_btn = 1;
+    #500;
+    
+    $display("rs2=%0d", leds);
+    push_btn = 0;
+    #1000;
+
+    // 再随机选取一个目的寄存器
+    rd = $urandom_range(1, 31);
+    $display("Selected rd=%0d", rd);
+    // 进行求和
+    #500;
+    dip_sw = `inst_rtype(rd, rs1, rs2, ADD);
+    push_btn = 1;
+    #500;
+    push_btn = 0;
+    #500;
+
+    // 再把rd peek 出来
+    dip_sw = `inst_peek(rd, 0);
+    push_btn = 1;
+    #500;
+    $display("rd=%0d", leds);
+    push_btn = 0;
+    #1000 $finish;
   end
 
   // 待测试用户设计

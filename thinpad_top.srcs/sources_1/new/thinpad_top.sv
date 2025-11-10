@@ -1,4 +1,5 @@
 `default_nettype none
+`include "./lab5/include/bitwidth_def.svh"
 
 module thinpad_top (
     input wire clk_50M,     // 50MHz 时钟输入
@@ -103,123 +104,660 @@ module thinpad_top (
     else reset_of_clk10M <= 1'b0;
   end
 
-  always_ff @(posedge clk_10M or posedge reset_of_clk10M) begin
-    if (reset_of_clk10M) begin
-      // Your Code
-    end else begin
-      // Your Code
-    end
-  end
-
-  // 不使用内存、串口时，禁用其使能信号
-  assign base_ram_ce_n = 1'b1;
-  assign base_ram_oe_n = 1'b1;
-  assign base_ram_we_n = 1'b1;
-
-  assign ext_ram_ce_n = 1'b1;
-  assign ext_ram_oe_n = 1'b1;
-  assign ext_ram_we_n = 1'b1;
-
+  // 不使用 CPLD 串口，禁用防止总线冲突
   assign uart_rdn = 1'b1;
   assign uart_wrn = 1'b1;
-
-  // 数码管连接关系示意图，dpy1 同理
-  // p=dpy0[0] // ---a---
-  // c=dpy0[1] // |     |
-  // d=dpy0[2] // f     b
-  // e=dpy0[3] // |     |
-  // b=dpy0[4] // ---g---
-  // a=dpy0[5] // |     |
-  // f=dpy0[6] // e     c
-  // g=dpy0[7] // |     |
-  //           // ---d---  p
-
-  // 7 段数码管译码器演示，将 number 用 16 进制显示在数码管上面
-  logic [7:0] number;
-  SEG7_LUT segL (
-      .oSEG1(dpy0),
-      .iDIG (number[3:0])
-  );  // dpy0 是低位数码管
-  SEG7_LUT segH (
-      .oSEG1(dpy1),
-      .iDIG (number[7:4])
-  );  // dpy1 是高位数码管
-
-  logic [15:0] led_bits;
-  assign leds = led_bits;
-
-  always_ff @(posedge clk_50M) begin
-    if (reset_btn) begin  // 复位按下，设置 LED 为初始值
-      led_bits <= 16'h1;
-    end else if (push_btn) begin  // 每次按下按钮开关，LED 循环左移
-      led_bits <= {led_bits[14:0], led_bits[15]};
-    end
-  end
-
-  // 直连串口接收发送演示，从直连串口收到的数据再发送出去
-  logic [7:0] ext_uart_rx;
-  logic [7:0] ext_uart_buffer, ext_uart_tx;
-  logic ext_uart_ready, ext_uart_clear, ext_uart_busy;
-  logic ext_uart_start, ext_uart_avai;
-
-  assign number = ext_uart_buffer;
-
-  // 接收模块，9600 无检验位
-  async_receiver #(
-      .ClkFrequency(50000000),
-      .Baud(9600)
-  ) ext_uart_r (
-      .clk           (clk_50M),         // 外部时钟信号
-      .RxD           (rxd),             // 外部串行信号输入
-      .RxD_data_ready(ext_uart_ready),  // 数据接收到标志
-      .RxD_clear     (ext_uart_clear),  // 清除接收标志
-      .RxD_data      (ext_uart_rx)      // 接收到的一字节数据
-  );
-
-  assign ext_uart_clear = ext_uart_ready; // 收到数据的同时，清除标志，因为数据已取到 ext_uart_buffer 中
-  always_ff @(posedge clk_50M) begin  // 接收到缓冲区 ext_uart_buffer
-    if (ext_uart_ready) begin
-      ext_uart_buffer <= ext_uart_rx;
-      ext_uart_avai   <= 1;
-    end else if (!ext_uart_busy && ext_uart_avai) begin
-      ext_uart_avai <= 0;
-    end
-  end
-  always_ff @(posedge clk_50M) begin  // 将缓冲区 ext_uart_buffer 发送出去
-    if (!ext_uart_busy && ext_uart_avai) begin
-      ext_uart_tx <= ext_uart_buffer;
-      ext_uart_start <= 1;
-    end else begin
-      ext_uart_start <= 0;
-    end
-  end
-
-  // 发送模块，9600 无检验位
-  async_transmitter #(
-      .ClkFrequency(50000000),
-      .Baud(9600)
-  ) ext_uart_t (
-      .clk      (clk_50M),         // 外部时钟信号
-      .TxD      (txd),             // 串行信号输出
-      .TxD_busy (ext_uart_busy),   // 发送器忙状态指示
-      .TxD_start(ext_uart_start),  // 开始发送信号
-      .TxD_data (ext_uart_tx)      // 待发送的数据
-  );
-
-  // 图像输出演示，分辨率 800x600@72Hz，像素时钟为 50MHz
-  logic [11:0] hdata;
-  assign video_red   = hdata < 266 ? 3'b111 : 0;  // 红色竖条
-  assign video_green = hdata < 532 && hdata >= 266 ? 3'b111 : 0;  // 绿色竖条
-  assign video_blue  = hdata >= 532 ? 2'b11 : 0;  // 蓝色竖条
-  assign video_clk   = clk_50M;
-  vga #(12, 800, 856, 976, 1040, 600, 637, 643, 666, 1, 1) vga800x600at72 (
-      .clk        (clk_50M),
-      .hdata      (hdata),        // 横坐标
-      .vdata      (),             // 纵坐标
-      .hsync      (video_hsync),
-      .vsync      (video_vsync),
-      .data_enable(video_de)
-  );
   /* =========== Demo code end =========== */
+
+  logic sys_clk;
+  logic sys_rst;
+  assign sys_clk = clk_10M;
+  assign sys_rst = reset_of_clk10M;
+
+  // stall and bubble signals
+  logic stall_pc;
+  logic stall_im;
+  logic stall_if_id;
+  logic stall_id_exe;
+  logic stall_exe_mem;
+  logic bubble_if_id;
+  logic bubble_id_exe;
+  logic bubble_exe_mem;
+  logic bubble_mem_wb;
+
+  // IF stage signals
+
+  logic [`ADDR_WIDTH-1:0] IF_pc;
+  logic [`DATA_WIDTH-1:0] IF_inst;
+  logic IF_im_ack;
+  logic [`ADDR_WIDTH-1:0] IF_pc_from_mux;
+  logic [`ADDR_WIDTH-1:0] pc_from_ID_branch;
+  logic need_branch;
+  // IF_IM
+  logic [`ADDR_WIDTH-1:0] IF_wbm_im_addr;
+  logic [`DATA_WIDTH-1:0] IF_wbm_im_wdata;
+  logic [`DATA_WIDTH-1:0] IF_wbm_im_rdata;
+  logic IF_wbm_im_we;
+  logic IF_wbm_im_cyc;
+  logic IF_wbm_im_stb;
+  logic IF_wbm_im_ack;
+  logic [`SEL_WIDTH-1:0] IF_wbm_im_sel;
+
+  IF_MUX_PC mod_IF_MUX_PC (
+      .pc_i(IF_pc),
+      .pc_from_branch_i(pc_from_ID_branch),
+      .need_branch_i(need_branch),
+      .pc_from_mux_o(IF_pc_from_mux)
+  );
+
+  IF_PC mod_IF_PC (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+      .stall_pc_i(stall_pc),
+
+      .pc_from_mux_i(IF_pc_from_mux),
+      .pc_o(IF_pc)
+  );
+
+  IF_IM mod_IF_IM (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      // from IF_PC
+      .fetch_addr_i(IF_pc),
+
+      // interact with arbiter to get instruction
+      .wbm_addr_im_o(IF_wbm_im_addr),
+      .wbm_wdata_im_o(IF_wbm_im_wdata), // not used
+      .wbm_we_im_o(IF_wbm_im_we),
+      .wbm_sel_im_o(IF_wbm_im_sel),
+      .wbm_cyc_im_o(IF_wbm_im_cyc),
+      .wbm_stb_im_o(IF_wbm_im_stb),
+      .wbm_rdata_im_i(IF_wbm_im_rdata),
+      .wbm_ack_im_i(IF_wbm_im_ack),
+
+      // result
+      .fetch_data_o(IF_inst),
+      .fetch_ack_o(IF_im_ack),
+
+      // conflict control signal
+      .stall_im_i(stall_im)
+  );
+
+    // IF_ID signals
+    logic [`DATA_WIDTH-1:0] ID_instr;
+    logic [`ADDR_WIDTH-1:0] ID_pc;
+
+  IF_ID_REG mod_IF_ID_REG (
+        .clk_i(sys_clk),
+        .rst_i(sys_rst),
+
+        .IF_instr_i(IF_inst),
+        .IF_pc_i(IF_pc),
+
+        .ID_instr_o(ID_instr),
+        .ID_pc_o(ID_pc),
+
+        .stall_if_id_i(stall_if_id),
+        .bubble_if_id_i(bubble_if_id)
+  );
+
+  // ID stage signals
+  // for ID_DECODER
+  logic [`REG_WIDTH-1:0] ID_rf_raddr_a;
+  logic [`REG_WIDTH-1:0] ID_rf_raddr_b;
+  logic ID_use_rs1;
+  logic ID_use_rs2;
+  logic [`INSTR_TYPE_WIDTH-1:0] ID_instr_type;
+  logic [`DATA_WIDTH-1:0] ID_imm;
+  logic [`ALU_OP_WIDTH-1:0] ID_alu_op;
+  logic ID_mem_ren;
+  logic ID_mem_wen;
+  logic ID_mem_signext;
+  logic [2:0] ID_mem_width;
+  logic [2:0] ID_mem_mux;
+  logic ID_rf_wen;
+  logic [`REG_WIDTH-1:0] ID_rf_waddr;
+  logic [`DATA_WIDTH-1:0] ID_rf_wdata;
+
+  // for ID_RF
+  logic [`DATA_WIDTH-1:0] ID_rf_rdata_a;
+  logic [`DATA_WIDTH-1:0] ID_rf_rdata_b;
+
+  // for ID_MUX_OP_A/B
+  logic [`DATA_WIDTH-1:0] ID_alu_op_a;
+  logic [`DATA_WIDTH-1:0] ID_alu_op_b;
+
+  // from WB stage
+  logic [`REG_WIDTH-1:0] WB_rf_waddr;
+  logic [`DATA_WIDTH-1:0] WB_rf_wdata;
+  logic WB_rf_wen;
+
+
+
+  ID_DECODER mod_ID_DECODER (
+      .instr_i(ID_instr),
+
+      .rf_addr_a_o(ID_rf_raddr_a),
+      .rf_addr_b_o(ID_rf_raddr_b),
+
+      .use_rs1_o(ID_use_rs1),
+      .use_rs2_o(ID_use_rs2),
+
+      .instr_type_o(ID_instr_type),
+
+      .imm_o(ID_imm),
+
+      .alu_op_o(ID_alu_op),
+
+      .ID_mem_ren_o(ID_mem_ren),
+      .ID_mem_wen_o(ID_mem_wen),
+      .ID_mem_signext_o(ID_mem_signext),
+      .ID_mem_width_o(ID_mem_width),
+      .ID_mem_mux_o(ID_mem_mux),
+
+      .ID_rf_wen_o(ID_rf_wen),
+      .ID_rf_waddr_o(ID_rf_waddr)
+  );
+
+  ID_RF mod_ID_RF (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .rf_wdata_i(WB_rf_wdata),
+      .rf_waddr_i(WB_rf_waddr),
+      .rf_wen_i(WB_rf_wen),
+
+      .rf_raddr_a_i(ID_rf_raddr_a),
+      .rf_raddr_b_i(ID_rf_raddr_b),
+      .rf_rdata_a_o(ID_rf_rdata_a),
+      .rf_rdata_b_o(ID_rf_rdata_b)
+  );
+
+  ID_BRANCH_PC mod_ID_BRANCH_PC (
+      .pc_i(ID_pc),
+      .instr_type_i(ID_instr_type),
+      .imm_i(ID_imm),
+      .rf_data_a_i(ID_rf_rdata_a),
+      .rf_data_b_i(ID_rf_rdata_b),
+
+      .pc_from_branch_o(pc_from_ID_branch),
+      .need_branch_o(need_branch)
+  );
+
+  ID_MUX_OP_A mod_ID_MUX_OP_A (
+      .pc_i(ID_pc),
+      .use_rs1_i(ID_use_rs1),
+      .rf_data_a_i(ID_rf_rdata_a),
+
+      .alu_op_a_o(ID_alu_op_a)
+  );
+
+  ID_MUX_OP_B mod_ID_MUX_OP_B (
+      .use_rs2_i(ID_use_rs2),
+      .imm_i(ID_imm),
+      .rf_data_b_i(ID_rf_rdata_b),
+
+      .alu_op_b_o(ID_alu_op_b)
+  );
+
+  // ID_EXE_REG signals
+  // to EXE stage
+  logic [`DATA_WIDTH-1:0] EXE_alu_op_a;
+  logic [`DATA_WIDTH-1:0] EXE_alu_op_b;
+  logic [`ALU_OP_WIDTH-1:0] EXE_alu_op;
+  logic [`INSTR_TYPE_WIDTH-1:0]  EXE_instr_type; //debug
+  logic [`DATA_WIDTH-1:0] EXE_instr; //debug
+  logic [`ADDR_WIDTH-1:0] EXE_pc;
+  // to MEM stage
+  logic EXE_mem_wen;
+  logic EXE_mem_ren;
+  logic EXE_mem_signext;
+  logic [`DATA_WIDTH-1:0] EXE_mem_wdata;
+  logic [2:0] EXE_mem_width;
+  logic [2:0] EXE_mem_mux;
+  // to WB stage
+  logic EXE_rf_wen;
+  logic [`REG_WIDTH-1:0] EXE_rf_waddr;
+
+  ID_EXE_REG mod_ID_EXE_REG (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .alu_op_a_i(ID_alu_op_a),
+      .alu_op_b_i(ID_alu_op_b),
+      .alu_op_i(ID_alu_op),
+      .ID_instr_type_i(ID_instr_type), //debug
+      .ID_instr_i(ID_instr), //debug
+
+      .ID_mem_wen_i(ID_mem_wen),
+      .ID_mem_ren_i(ID_mem_ren),
+      .ID_mem_signext_i(ID_mem_signext),
+      .ID_mem_wdata_i(ID_rf_rdata_b), // rs2
+      .ID_mem_width_i(ID_mem_width),
+      .ID_mem_mux_i(ID_mem_mux),
+
+      .ID_rf_wen_i(ID_rf_wen),
+      .ID_rf_waddr_i(ID_rf_waddr),
+
+      .ID_pc_i(ID_pc),
+
+      .alu_op_a_o(EXE_alu_op_a),
+      .alu_op_b_o(EXE_alu_op_b),
+      .alu_op_o(EXE_alu_op),
+      .EXE_instr_type_o(EXE_instr_type), //debug
+        .EXE_instr_o(EXE_instr), //debug
+
+      .EXE_mem_wen_o(EXE_mem_wen),
+      .EXE_mem_ren_o(EXE_mem_ren),
+      .EXE_mem_signext_o(EXE_mem_signext),
+      .EXE_mem_wdata_o(EXE_mem_wdata),
+      .EXE_mem_width_o(EXE_mem_width),
+      .EXE_mem_mux_o(EXE_mem_mux),
+
+      .EXE_rf_wen_o(EXE_rf_wen),
+      .EXE_rf_waddr_o(EXE_rf_waddr),
+
+      .EXE_pc_o(EXE_pc),
+
+      .stall_id_exe_i(stall_id_exe),
+      .bubble_id_exe_i(bubble_id_exe)
+  );
+
+  // EXE stage signals
+  logic [`DATA_WIDTH-1:0] EXE_alu_result;
+
+  EXE_ALU mod_EXE_ALU (
+      .alu_op_a_i(EXE_alu_op_a),
+      .alu_op_b_i(EXE_alu_op_b),
+      .alu_op_i(EXE_alu_op),
+
+      .alu_result_o(EXE_alu_result)
+  );
+
+  // EXE_MEM_REG signals
+  // to MEM stage
+  logic [`ADDR_WIDTH-1:0] MEM_pc;
+  logic [`DATA_WIDTH-1:0] MEM_alu_result; // used for MEM_DM query address
+  logic MEM_mem_wen;
+  logic MEM_mem_ren;
+  logic MEM_mem_signext;
+  logic [`DATA_WIDTH-1:0] MEM_mem_wdata;
+  logic [2:0] MEM_mem_width;
+  logic [2:0] MEM_mem_mux;
+  logic [`INSTR_TYPE_WIDTH-1:0]  MEM_instr_type; //debug
+  logic [`DATA_WIDTH-1:0] MEM_instr; //debug
+  // to WB stage
+  logic MEM_rf_wen;
+  logic [`REG_WIDTH-1:0] MEM_rf_waddr;
+
+  EXE_MEM_REG mod_EXE_MEM_REG (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .alu_result_i(EXE_alu_result),
+        .EXE_instr_type_i(EXE_instr_type), //debug
+        .EXE_instr_i(EXE_instr), //debug
+
+      .EXE_mem_wen_i(EXE_mem_wen),
+      .EXE_mem_ren_i(EXE_mem_ren),
+      .EXE_mem_signext_i(EXE_mem_signext),
+      .EXE_mem_width_i(EXE_mem_width),
+      .EXE_mem_mux_i(EXE_mem_mux),
+      .EXE_mem_wdata_i(EXE_mem_wdata),
+
+      .EXE_rf_wen_i(EXE_rf_wen),
+      .EXE_rf_waddr_i(EXE_rf_waddr),
+      .EXE_pc_i(EXE_pc),
+
+      .alu_result_o(MEM_alu_result),
+        .MEM_instr_type_o(MEM_instr_type), //debug
+        .MEM_instr_o(MEM_instr), //debug
+
+      .MEM_mem_wen_o(MEM_mem_wen),
+      .MEM_mem_ren_o(MEM_mem_ren),
+      .MEM_mem_signext_o(MEM_mem_signext),
+      .MEM_mem_width_o(MEM_mem_width),
+      .MEM_mem_mux_o(MEM_mem_mux),
+      .MEM_mem_wdata_o(MEM_mem_wdata),
+
+      .MEM_rf_wen_o(MEM_rf_wen),
+      .MEM_rf_waddr_o(MEM_rf_waddr),
+      .MEM_pc_o(MEM_pc),
+
+      .bubble_exe_mem_i(bubble_exe_mem),
+      .stall_exe_mem_i(stall_exe_mem)
+  );
+
+  // MEM stage signals
+  logic MEM_DM_ack;
+  logic [`DATA_WIDTH-1:0] MEM_DM_rdata;
+  // MEM_DM signals
+  logic [`DATA_WIDTH-1:0] MEM_wbm_dm_rdata;
+  logic [`ADDR_WIDTH-1:0] MEM_wbm_dm_addr;
+  logic [`DATA_WIDTH-1:0] MEM_wbm_dm_wdata;
+  logic MEM_wbm_dm_we;
+  logic [`SEL_WIDTH-1:0] MEM_wbm_dm_sel;
+  logic MEM_wbm_dm_cyc;
+  logic MEM_wbm_dm_stb;
+  logic MEM_wbm_dm_ack;
+  // for WB
+  logic [`DATA_WIDTH-1:0] MEM_rf_wdata;
+
+  MEM_DM mod_MEM_DM (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .alu_result_i(MEM_alu_result),
+
+      .mem_wen_i(MEM_mem_wen),
+      .mem_ren_i(MEM_mem_ren),
+      .mem_signext_i(MEM_mem_signext),
+      .mem_width_i(MEM_mem_width),
+      .mem_wdata_i(MEM_mem_wdata),
+
+      .wbm_data_dm_i(MEM_wbm_dm_rdata),
+      .wbm_addr_dm_o(MEM_wbm_dm_addr),
+      .wbm_data_dm_o(MEM_wbm_dm_wdata),
+      .wbm_we_dm_o(MEM_wbm_dm_we),
+      .wbm_sel_dm_o(MEM_wbm_dm_sel),
+      .wbm_cyc_dm_o(MEM_wbm_dm_cyc),
+      .wbm_stb_dm_o(MEM_wbm_dm_stb),
+      .wbm_ack_dm_i(MEM_wbm_dm_ack),
+
+      .mem_rdata_o(MEM_DM_rdata),
+      .mem_ack_o(MEM_DM_ack)
+  );
+
+  MEM_MUX_WB mod_MEM_MUX_WB (
+      .pc_i(MEM_pc),
+      .mem_rdata_i(MEM_DM_rdata),
+      .alu_result_i(MEM_alu_result),
+      .mem_mux_i(MEM_mem_mux),
+
+      .rf_wdata_o(MEM_rf_wdata)
+  );
+
+  // MEM_WB_REG signals
+  logic [`DATA_WIDTH-1:0] WB_pc;
+  logic [`INSTR_TYPE_WIDTH-1:0]  WB_instr_type; //debug
+  logic [`DATA_WIDTH-1:0] WB_instr; //debug
+
+  MEM_WB_REG mod_MEM_WB_REG (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .MEM_rf_waddr_i(MEM_rf_waddr),
+      .MEM_rf_wdata_i(MEM_rf_wdata),
+      .MEM_rf_wen_i(MEM_rf_wen),
+      .MEM_pc_i(MEM_pc),
+        .MEM_instr_type_i(MEM_instr_type), //debug
+        .MEM_instr_i(MEM_instr), //debug
+
+      .WB_rf_waddr_o(WB_rf_waddr),
+      .WB_rf_wdata_o(WB_rf_wdata),
+      .WB_rf_wen_o(WB_rf_wen),
+      .WB_pc_o(WB_pc),
+        .WB_instr_type_o(WB_instr_type), //debug
+        .WB_instr_o(WB_instr), //debug
+
+      .bubble_mem_wb_i(bubble_mem_wb)
+  );
+
+  PIPELINE_CTRL mod_PIPELINE_CTRL (
+      // to generate stall and bubble signals
+      .stall_pc_o(stall_pc),
+      .stall_im_o(stall_im),
+      .stall_if_id_o(stall_if_id),
+      .stall_id_exe_o(stall_id_exe),
+      .stall_exe_mem_o(stall_exe_mem),
+
+      .bubble_if_id_o(bubble_if_id),
+      .bubble_id_exe_o(bubble_id_exe),
+      .bubble_exe_mem_o(bubble_exe_mem),
+      .bubble_mem_wb_o(bubble_mem_wb),
+
+      .MEM_mem_ren_i(MEM_mem_ren),
+      .MEM_mem_wen_i(MEM_mem_wen),
+      .MEM_mem_ack_i(MEM_DM_ack),
+
+      .ID_rf_addr_a_i(ID_rf_raddr_a),
+      .ID_rf_addr_b_i(ID_rf_raddr_b),
+      .ID_use_rs1_i(ID_use_rs1),
+      .ID_use_rs2_i(ID_use_rs2),
+      .EXE_rf_waddr_i(EXE_rf_waddr),
+      .EXE_rf_wen_i(EXE_rf_wen),
+      .MEM_rf_waddr_i(MEM_rf_waddr),
+      .MEM_rf_wen_i(MEM_rf_wen),
+      .WB_rf_waddr_i(WB_rf_waddr),
+      .WB_rf_wen_i(WB_rf_wen),
+
+      .ID_need_branch_i(need_branch),
+
+      .IF_im_ack_i(IF_im_ack)
+  );
+
+  // arbiter output signals
+  // DM/IM ---> arbiter ---> wb_mux_3 ---> base_ram / ext_ram / uart
+  // master ---> slave
+  logic [`DATA_WIDTH-1:0] wbs_addr;
+  logic [`DATA_WIDTH-1:0] wbs_rdata;
+  logic [`DATA_WIDTH-1:0] wbs_wdata;
+  logic wbs_we;
+  logic [`SEL_WIDTH-1:0] wbs_sel;
+  logic wbs_cyc;
+  logic wbs_stb;
+  logic wbs_ack;
+  logic wbs_err;
+  logic wbs_rty;
+
+  wb_arbiter_2 mod_wb_arbiter_2 (
+      .clk(sys_clk),
+      .rst(sys_rst),
+
+      // master 1: MEM_DM
+      .wbm0_adr_i(MEM_wbm_dm_addr),
+      .wbm0_dat_i(MEM_wbm_dm_wdata),
+      .wbm0_dat_o(MEM_wbm_dm_rdata),
+      .wbm0_we_i(MEM_wbm_dm_we),
+      .wbm0_sel_i(MEM_wbm_dm_sel),
+      .wbm0_cyc_i(MEM_wbm_dm_cyc),
+      .wbm0_stb_i(MEM_wbm_dm_stb),
+      .wbm0_ack_o(MEM_wbm_dm_ack),
+      .wbm0_err_o(), // not used
+      .wbm0_rty_o(), // not used
+
+      // master 2: IF_IM
+      .wbm1_adr_i(IF_wbm_im_addr),
+      .wbm1_dat_i(IF_wbm_im_wdata),
+      .wbm1_dat_o(IF_wbm_im_rdata),
+      .wbm1_we_i(IF_wbm_im_we),
+      .wbm1_sel_i(IF_wbm_im_sel),
+      .wbm1_cyc_i(IF_wbm_im_cyc),
+      .wbm1_stb_i(IF_wbm_im_stb),
+      .wbm1_ack_o(IF_wbm_im_ack),
+      .wbm1_err_o(), // not used
+      .wbm1_rty_o(), // not used
+
+      // slave: wb_mux_3
+      .wbs_adr_o(wbs_addr),
+      .wbs_dat_o(wbs_wdata),
+      .wbs_dat_i(wbs_rdata),
+      .wbs_we_o(wbs_we),
+      .wbs_sel_o(wbs_sel),
+      .wbs_cyc_o(wbs_cyc),
+      .wbs_stb_o(wbs_stb),
+      .wbs_ack_i(wbs_ack),
+      .wbs_err_i(1'b0), // not used
+      .wbs_rty_i(1'b0)  // not used
+  );
+
+  // wb_mux_3 signals
+  logic wbs0_cyc_o;
+  logic wbs0_stb_o;
+  logic wbs0_ack_i;
+  logic [31:0] wbs0_adr_o;
+  logic [31:0] wbs0_dat_o;
+  logic [31:0] wbs0_dat_i;
+  logic [3:0] wbs0_sel_o;
+  logic wbs0_we_o;
+
+  logic wbs1_cyc_o;
+  logic wbs1_stb_o;
+  logic wbs1_ack_i;
+  logic [31:0] wbs1_adr_o;
+  logic [31:0] wbs1_dat_o;
+  logic [31:0] wbs1_dat_i;
+  logic [3:0] wbs1_sel_o;
+  logic wbs1_we_o;
+
+  logic wbs2_cyc_o;
+  logic wbs2_stb_o;
+  logic wbs2_ack_i;
+  logic [31:0] wbs2_adr_o;
+  logic [31:0] wbs2_dat_o;
+  logic [31:0] wbs2_dat_i;
+  logic [3:0] wbs2_sel_o;
+  logic wbs2_we_o;
+
+  wb_mux_3 mod_wb_mux_3 (
+      .clk(sys_clk),
+      .rst(sys_rst),
+
+      // master: arbiter
+      .wbm_adr_i(wbs_addr),
+      .wbm_dat_i(wbs_wdata),
+      .wbm_dat_o(wbs_rdata),
+      .wbm_we_i(wbs_we),
+      .wbm_sel_i(wbs_sel),
+      .wbm_cyc_i(wbs_cyc),
+      .wbm_stb_i(wbs_stb),
+      .wbm_ack_o(wbs_ack),
+      .wbm_err_o(), // not used
+      .wbm_rty_o(), // not used
+
+      // Slave interface 0 (to BaseRAM controller)
+      // Address range: 0x8000_0000 ~ 0x803F_FFFF
+      .wbs0_addr    (32'h8000_0000),
+      .wbs0_addr_msk(32'hFFC0_0000),
+
+      .wbs0_adr_o(wbs0_adr_o),
+      .wbs0_dat_i(wbs0_dat_i),
+      .wbs0_dat_o(wbs0_dat_o),
+      .wbs0_we_o (wbs0_we_o),
+      .wbs0_sel_o(wbs0_sel_o),
+      .wbs0_stb_o(wbs0_stb_o),
+      .wbs0_ack_i(wbs0_ack_i),
+      .wbs0_err_i('0),
+      .wbs0_rty_i('0),
+      .wbs0_cyc_o(wbs0_cyc_o),
+
+      // Slave interface 1 (to ExtRAM controller)
+      // Address range: 0x8040_0000 ~ 0x807F_FFFF
+      .wbs1_addr    (32'h8040_0000),
+      .wbs1_addr_msk(32'hFFC0_0000),
+
+      .wbs1_adr_o(wbs1_adr_o),
+      .wbs1_dat_i(wbs1_dat_i),
+      .wbs1_dat_o(wbs1_dat_o),
+      .wbs1_we_o (wbs1_we_o),
+      .wbs1_sel_o(wbs1_sel_o),
+      .wbs1_stb_o(wbs1_stb_o),
+      .wbs1_ack_i(wbs1_ack_i),
+      .wbs1_err_i('0),
+      .wbs1_rty_i('0),
+      .wbs1_cyc_o(wbs1_cyc_o),
+
+      // Slave interface 2 (to UART controller)
+      // Address range: 0x1000_0000 ~ 0x1000_FFFF
+      .wbs2_addr    (32'h1000_0000),
+      .wbs2_addr_msk(32'hFFFF_0000),
+
+      .wbs2_adr_o(wbs2_adr_o),
+      .wbs2_dat_i(wbs2_dat_i),
+      .wbs2_dat_o(wbs2_dat_o),
+      .wbs2_we_o (wbs2_we_o),
+      .wbs2_sel_o(wbs2_sel_o),
+      .wbs2_stb_o(wbs2_stb_o),
+      .wbs2_ack_i(wbs2_ack_i),
+      .wbs2_err_i('0),
+      .wbs2_rty_i('0),
+      .wbs2_cyc_o(wbs2_cyc_o)
+  );
+
+  sram_controller #(
+      .SRAM_ADDR_WIDTH(20),
+      .SRAM_DATA_WIDTH(32)
+  ) sram_controller_base (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      // Wishbone slave (to MUX)
+      .wb_cyc_i(wbs0_cyc_o),
+      .wb_stb_i(wbs0_stb_o),
+      .wb_ack_o(wbs0_ack_i),
+      .wb_adr_i(wbs0_adr_o),
+      .wb_dat_i(wbs0_dat_o),
+      .wb_dat_o(wbs0_dat_i),
+      .wb_sel_i(wbs0_sel_o),
+      .wb_we_i (wbs0_we_o),
+
+      // To SRAM chip
+      .sram_addr(base_ram_addr),
+      .sram_data(base_ram_data),
+      .sram_ce_n(base_ram_ce_n),
+      .sram_oe_n(base_ram_oe_n),
+      .sram_we_n(base_ram_we_n),
+      .sram_be_n(base_ram_be_n)
+  );
+
+  sram_controller #(
+      .SRAM_ADDR_WIDTH(20),
+      .SRAM_DATA_WIDTH(32)
+  ) sram_controller_ext (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      // Wishbone slave (to MUX)
+      .wb_cyc_i(wbs1_cyc_o),
+      .wb_stb_i(wbs1_stb_o),
+      .wb_ack_o(wbs1_ack_i),
+      .wb_adr_i(wbs1_adr_o),
+      .wb_dat_i(wbs1_dat_o),
+      .wb_dat_o(wbs1_dat_i),
+      .wb_sel_i(wbs1_sel_o),
+      .wb_we_i (wbs1_we_o),
+
+      // To SRAM chip
+      .sram_addr(ext_ram_addr),
+      .sram_data(ext_ram_data),
+      .sram_ce_n(ext_ram_ce_n),
+      .sram_oe_n(ext_ram_oe_n),
+      .sram_we_n(ext_ram_we_n),
+      .sram_be_n(ext_ram_be_n)
+  );
+
+  // 串口控制器模块
+  // NOTE: 如果修改系统时钟频率，也需要修改此处的时钟频率参数
+  uart_controller #(
+      .CLK_FREQ(10_000_000),
+      .BAUD    (115200)
+  ) uart_controller (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      .wb_cyc_i(wbs2_cyc_o),
+      .wb_stb_i(wbs2_stb_o),
+      .wb_ack_o(wbs2_ack_i),
+      .wb_adr_i(wbs2_adr_o),
+      .wb_dat_i(wbs2_dat_o),
+      .wb_dat_o(wbs2_dat_i),
+      .wb_sel_i(wbs2_sel_o),
+      .wb_we_i (wbs2_we_o),
+
+      // to UART pins
+      .uart_txd_o(txd),
+      .uart_rxd_i(rxd)
+  );
 
 endmodule

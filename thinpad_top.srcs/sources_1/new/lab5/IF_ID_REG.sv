@@ -1,0 +1,40 @@
+`include "./include/instr_addr_def.svh"
+`include "./include/bitwidth_def.svh"
+
+module IF_ID_REG(
+    input wire clk_i,
+    input wire rst_i,
+
+    // from IF_IM
+    input wire [`DATA_WIDTH-1:0] IF_instr_i,
+
+    // from IF_PC
+    input wire [`ADDR_WIDTH-1:0] IF_pc_i,
+
+    // to ID stage
+    output logic [`DATA_WIDTH-1:0] ID_instr_o,
+    output logic [`ADDR_WIDTH-1:0] ID_pc_o,
+
+    // conflict control signals
+    input wire stall_if_id_i,
+    input wire bubble_if_id_i
+);
+
+    always_ff @(posedge clk_i) begin
+        if(rst_i) begin
+            ID_pc_o <= `PC_NOP_ADDR;
+            ID_instr_o <= `INSTR_NOP;
+        end
+        else if (stall_if_id_i) begin
+        end
+        else if (bubble_if_id_i) begin
+            ID_pc_o <= `PC_NOP_ADDR;
+            ID_instr_o <= `INSTR_NOP;
+        end
+        else begin
+            ID_pc_o <= IF_pc_i;
+            ID_instr_o <= IF_instr_i;
+        end
+    end
+
+endmodule

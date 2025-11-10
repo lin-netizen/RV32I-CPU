@@ -1,0 +1,84 @@
+`include "./include/bitwidth_def.svh"
+
+module EXE_MEM_REG(
+    input wire clk_i,
+    input wire rst_i,
+
+    // from EXE stage
+    // to MEM
+    input logic [`DATA_WIDTH-1:0] alu_result_i,
+    input logic [`INSTR_TYPE_WIDTH-1:0]  EXE_instr_type_i, //debug
+    input logic [`DATA_WIDTH-1:0] EXE_instr_i, //debug
+    input logic EXE_mem_wen_i,
+    input logic EXE_mem_ren_i,
+    input logic EXE_mem_signext_i,
+    input logic [2:0] EXE_mem_width_i, // used for L-type and S-type instructions
+    input logic [2:0] EXE_mem_mux_i,
+    input logic [`DATA_WIDTH-1:0] EXE_mem_wdata_i,
+    // to WB
+    input logic EXE_rf_wen_i,
+    input logic [`REG_WIDTH-1:0] EXE_rf_waddr_i,
+    input logic [`DATA_WIDTH-1:0] EXE_pc_i,
+
+    // to MEM stage
+    output logic [`DATA_WIDTH-1:0] alu_result_o,
+    output logic [`INSTR_TYPE_WIDTH-1:0]  MEM_instr_type_o, //debug
+    output logic [`DATA_WIDTH-1:0] MEM_instr_o, //debug
+    output logic MEM_mem_wen_o,
+    output logic MEM_mem_ren_o,
+    output logic MEM_mem_signext_o,
+    output logic [2:0] MEM_mem_width_o,
+    output logic [2:0] MEM_mem_mux_o,
+    output logic [`DATA_WIDTH-1:0] MEM_mem_wdata_o,
+    
+    output logic MEM_rf_wen_o,
+    output logic [`REG_WIDTH-1:0] MEM_rf_waddr_o,
+    output logic [`DATA_WIDTH-1:0] MEM_pc_o,
+
+    // conflict control signals
+    input logic bubble_exe_mem_i,
+    input logic stall_exe_mem_i
+);
+
+    always_ff @(posedge clk_i) begin
+        if(rst_i) begin
+            alu_result_o <= '0;
+            MEM_mem_wen_o <= 1'b0;
+            MEM_mem_ren_o <= 1'b0;
+            MEM_mem_signext_o <= 1'b0;
+            MEM_mem_width_o <= 3'b0;
+            MEM_mem_mux_o <= 3'b0;
+            MEM_mem_wdata_o <= '0;
+            MEM_rf_wen_o <= 1'b0;
+            MEM_rf_waddr_o <= '0;
+            MEM_pc_o <= `PC_ENTER_ADDR;
+        end else if(stall_exe_mem_i) begin
+            
+        end else if(bubble_exe_mem_i) begin
+            alu_result_o <= '0;
+            MEM_mem_wen_o <= 1'b0;
+            MEM_mem_ren_o <= 1'b0;
+            MEM_mem_signext_o <= 1'b0;
+            MEM_mem_width_o <= 3'b0;
+            MEM_mem_mux_o <= 3'b0;
+            MEM_mem_wdata_o <= '0;
+            MEM_rf_wen_o <= 1'b0;
+            MEM_rf_waddr_o <= '0;
+            MEM_pc_o <= `PC_NOP_ADDR;
+        end else begin
+            alu_result_o <= alu_result_i;
+            MEM_mem_wen_o <= EXE_mem_wen_i;
+            MEM_mem_ren_o <= EXE_mem_ren_i;
+            MEM_mem_signext_o <= EXE_mem_signext_i;
+            MEM_mem_width_o <= EXE_mem_width_i;
+            MEM_mem_mux_o <= EXE_mem_mux_i;
+            MEM_mem_wdata_o <= EXE_mem_wdata_i;
+            MEM_rf_wen_o <= EXE_rf_wen_i;
+            MEM_rf_waddr_o <= EXE_rf_waddr_i;
+            MEM_pc_o <= EXE_pc_i;
+            MEM_instr_type_o <= EXE_instr_type_i; //debug
+            MEM_instr_o <= EXE_instr_i; //debug
+        end
+    end
+
+endmodule

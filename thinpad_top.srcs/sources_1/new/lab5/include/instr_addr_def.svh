@@ -1,0 +1,44 @@
+`ifndef INSTR_ADDR_DEF
+`define INSTR_ADDR_DEF
+
+`define PC_ENTER_ADDR 32'h80000000
+`define PC_NOP_ADDR 32'h80000000
+`define INSTR_NOP 32'h00000013
+
+// instr_type
+`define LUI 1
+`define BEQ 2
+`define LB 3
+`define SB 4
+`define SW 5
+`define ADDI 6
+`define ANDI 7
+`define ADD 8
+`define AND 9
+`define OR 10
+`define XOR 11
+`define JALR 12
+`define SLLI 13
+`define SRLI 14
+`define ORI 15
+`define LW 16
+`define BNE 17
+`define AUIPC 18
+`define JAL 19
+
+// ALU op
+`define ALU_OP_ADD 1
+`define ALU_OP_AND 2
+`define ALU_OP_OR 3
+`define ALU_OP_XOR 4
+`define ALU_OP_SLL 5
+`define ALU_OP_SRL 6
+
+// MEM MUX CHOICES
+`define ALU_RESULT 1
+`define DM_RDATA 2
+`define PC_PLUS_4 3
+
+
+
+`endif

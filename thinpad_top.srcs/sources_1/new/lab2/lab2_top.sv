@@ -1,5 +1,5 @@
 `default_nettype none
-
+`timescale 1ns / 1ps
 module lab2_top (
     input wire clk_50M,     // 50MHz 时钟输入
     input wire clk_11M0592, // 11.0592MHz 时钟输入（备用，可不用）
@@ -81,7 +81,7 @@ module lab2_top (
 );
 
   /* =========== Demo code begin =========== */
-
+/*
   // PLL 分频示例
   logic locked, clk_10M, clk_20M;
   pll_example clock_gen (
@@ -102,12 +102,63 @@ module lab2_top (
     if (~locked) reset_of_clk10M <= 1'b1;
     else reset_of_clk10M <= 1'b0;
   end
-
+*/
   /* =========== Demo code end =========== */
 
-  // TODO: 内部信号声明
+  logic step; // 按键脉冲信号
+  // controller 模块与 ALU、寄存器堆模块的连接信号
+  logic [4:0] rf_raddr_a, rf_raddr_b, rf_waddr;
+  logic [15:0] rf_rdata_a, rf_rdata_b, rf_wdata;
+  logic rf_we;
+  logic [15:0] alu_a, alu_b;
+  logic [3:0] alu_op;
+  logic [15:0] alu_y;
 
-  // TODO: 实验模块例化
+  button_in btn_inst (
+        .clk(clk_50M),
+        .rst(reset_btn),
+        .btn(push_btn),
+        .btn_out(step)
+    );
 
+  ALU alu (
+      .op_a(alu_a),
+      .op_b(alu_b),
+      .op(alu_op),
+      .result(alu_y)
+  );
+
+  registers regfile (
+      .clk(clk_50M),
+      .rst(reset_btn),
+      .waddr(rf_waddr),
+      .wdata(rf_wdata),
+      .we(rf_we),
+      .raddr1(rf_raddr_a),
+      .raddr2(rf_raddr_b),
+      .rdata1(rf_rdata_a),
+      .rdata2(rf_rdata_b)
+  );
+
+
+  controller ctrl (
+      .clk(clk_50M),
+      .reset(reset_btn),
+      .step(step),
+      .dip_sw(dip_sw),
+      .leds(leds)
+      // controller 模块与 ALU、寄存器堆模块的连接信号
+      ,.rf_raddr_a(rf_raddr_a)
+      ,.rf_raddr_b(rf_raddr_b)
+      ,.rf_waddr(rf_waddr)
+      ,.rf_rdata_a(rf_rdata_a)
+      ,.rf_rdata_b(rf_rdata_b)
+      ,.rf_wdata(rf_wdata)
+      ,.rf_we(rf_we)
+      ,.alu_a(alu_a)
+      ,.alu_b(alu_b)
+      ,.alu_op(alu_op)
+      ,.alu_y(alu_y)
+  );
 
 endmodule
