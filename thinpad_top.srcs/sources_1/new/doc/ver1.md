@@ -22,3 +22,49 @@
 1. 在ID_DECODER中设置选择pc作为ID_MUX_OP_A的输入，在EXE_ALU中将alu_op_b设置为4，新增一种ALU_OP为ALU_PC_PLUS_4。
 2. 设置MEM_MUX_WB的mem_mux为ALU_RESULT.
 3. 删去MEM_MUX_WB中的宏定义PC_PLUS_4和相关逻辑。
+
+## 旁路信号
+主要是将EXE_ALU的输出EXE_alu_result和MEM_MUX_WB的输出MEM_rf_wdata和MEM_WB_REG的输出WB_rf_wdata旁路到ID_RF，具体为根据需要的情况设置ID_RF的输出rf_rdata_a_o和rf_rdata_b_o的值。
+
+* ID_RF中需要新添加的旁路信号：
+  - logic [`DATA_WIDTH-1:0`] EXE_alu_result_i
+  - logic EXE_rf_wen_i
+  - logic [`REG_ADDR_WIDTH-1:0`] EXE_rf_waddr_i
+  - logic [`DATA_WIDTH-1:0`] MEM_rf_wdata_i
+  - logic MEM_rf_wen_i
+  - logic [`REG_ADDR_WIDTH-1:0`] MEM_rf_waddr_i
+  下面是原有的WB阶段的旁路信号：
+  - logic rf_wen_i
+  - logic [`REG_ADDR_WIDTH-1:0`] rf_waddr_i
+  - logic [`DATA_WIDTH-1:0`] rf_wdata_i
+
+* ID_RF中读取数据的组合逻辑：
+  1. rf_rdata_a_o的值的选择：
+     - 如果EXE_rf_wen_i为1且EXE_rf_waddr_i等于rf_raddr_a_i且不为0，则选择EXE_alu_result_i
+     - 否则如果MEM_rf_wen_i为1且MEM_rf_waddr_i等于rf_raddr_a_i且不为0，则选择MEM_rf_wdata_i
+     - 否则如果rf_wen_i为1且rf_waddr_i等于rf_raddr_a_i且不为0，则选择rf_wdata_i
+     - 否则选择rf_reg[rf_raddr_a_i]
+  2. rf_rdata_b_o的值的选择：
+     - 如果EXE_rf_wen_i为1且EXE_rf_waddr_i等于rf_raddr_b_i且不为0，则选择EXE_alu_result_i
+     - 否则如果MEM_rf_wen_i为1且MEM_rf_waddr_i等于rf_raddr_b_i且不为0，则选择MEM_rf_wdata_i
+     - 否则如果rf_wen_i为1且rf_waddr_i等于rf_raddr_b_i且不为0，则选择rf_wdata_i
+     - 否则选择rf_reg[rf_raddr_b_i]
+
+### 冲突控制修改
+增加了数据旁路后，需要修改PIPELINE_CTRL中的data_hazard逻辑。
+* 由于发生dm_hazard的时候会暂停前面的流水线寄存器，当dm中数据取出来后再恢复，所以从MEM_MUX_WB的输出MEM_rf_wdata旁路到ID_RF的数据就是最新的值。
+* 增加数据旁路后解决不了的一种冲突为数据的装入使用冲突，比如下面的例子
+```asm
+    LW R1, 0(R2)  # 从内存加载数据到R1
+    ADDI R3, R1, 5 # 使用R1的值进行计算
+```
+当EXE执行LW,ID阶段执行ADDI时，R1的值要MEM执行LW才能得到，所以需要暂停流水线一个周期。
+所以现在的data_hazard逻辑为：
+```verilog
+    assign data_hazard = EXE_mem_ren_i && EXE_rf_wen_i &&
+                          ((use_rs1_i && EXE_rf_waddr_i == ID_rf_raddr_a_i) || 
+                           (use_rs2_i && EXE_rf_waddr_i == ID_rf_raddr_b_i)) && 
+                          (EXE_rf_waddr_i != 0);
+```
+需要新增输入信号：
+- input logic EXE_mem_ren_i

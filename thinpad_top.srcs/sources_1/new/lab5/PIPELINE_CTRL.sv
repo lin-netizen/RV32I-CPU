@@ -25,6 +25,7 @@ module PIPELINE_CTRL(
     input logic ID_use_rs2_i,
     input logic [`REG_WIDTH-1:0] EXE_rf_waddr_i,
     input logic EXE_rf_wen_i,
+    input logic EXE_mem_ren_i, // used in load-use hazard
     input logic [`REG_WIDTH-1:0] MEM_rf_waddr_i,
     input logic MEM_rf_wen_i,
     input logic [`REG_WIDTH-1:0] WB_rf_waddr_i,
@@ -41,6 +42,7 @@ module PIPELINE_CTRL(
 
     assign dm_hazard = (MEM_mem_ren_i || MEM_mem_wen_i) && !MEM_mem_ack_i;
 
+    /*
     assign hazard_exe_id = EXE_rf_wen_i && (EXE_rf_waddr_i != 0) &&
                            ((EXE_rf_waddr_i == ID_rf_addr_a_i && ID_use_rs1_i) ||
                             (EXE_rf_waddr_i == ID_rf_addr_b_i && ID_use_rs2_i));
@@ -51,6 +53,12 @@ module PIPELINE_CTRL(
                            ((WB_rf_waddr_i == ID_rf_addr_a_i && ID_use_rs1_i) ||
                             (WB_rf_waddr_i == ID_rf_addr_b_i && ID_use_rs2_i));
     assign data_hazard = hazard_exe_id || hazard_mem_id || hazard_wb_id;
+    */
+    
+    // load-use hazard only
+    assign data_hazard = EXE_mem_ren_i && EXE_rf_wen_i && (EXE_rf_waddr_i != 0) &&
+                         ((EXE_rf_waddr_i == ID_rf_addr_a_i && ID_use_rs1_i) ||
+                          (EXE_rf_waddr_i == ID_rf_addr_b_i && ID_use_rs2_i));
     
     // harzard: dm > data > control > im
     always_comb begin

@@ -271,7 +271,15 @@ module thinpad_top (
       .rf_raddr_a_i(ID_rf_raddr_a),
       .rf_raddr_b_i(ID_rf_raddr_b),
       .rf_rdata_a_o(ID_rf_rdata_a),
-      .rf_rdata_b_o(ID_rf_rdata_b)
+      .rf_rdata_b_o(ID_rf_rdata_b),
+
+      // data bypassing inputs (from EXE, MEM stages)
+      .EXE_rf_waddr_i(EXE_rf_waddr),
+      .EXE_alu_result_i(EXE_alu_result),
+      .EXE_rf_wen_i(EXE_rf_wen),
+      .MEM_rf_waddr_i(MEM_rf_waddr),
+      .MEM_rf_wdata_i(MEM_rf_wdata),
+      .MEM_rf_wen_i(MEM_rf_wen),
   );
 
   ID_BRANCH_PC mod_ID_BRANCH_PC (
@@ -527,6 +535,7 @@ module thinpad_top (
       .ID_use_rs2_i(ID_use_rs2),
       .EXE_rf_waddr_i(EXE_rf_waddr),
       .EXE_rf_wen_i(EXE_rf_wen),
+      .EXE_mem_ren_i(EXE_mem_ren), // added for load-use hazard
       .MEM_rf_waddr_i(MEM_rf_waddr),
       .MEM_rf_wen_i(MEM_rf_wen),
       .WB_rf_waddr_i(WB_rf_waddr),
