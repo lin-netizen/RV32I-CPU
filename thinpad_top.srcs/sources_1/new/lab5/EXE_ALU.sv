@@ -36,6 +36,22 @@ module EXE_ALU(
             `ALU_OP_PC_PLUS_4: begin
                 alu_result = alu_op_a_i + 4;
             end
+            `ALU_OP_XNOR: begin
+                alu_result = ~(alu_op_a_i ^ alu_op_b_i);
+            end
+            `ALU_OP_CTZ: begin
+                alu_result = 0;
+                for (int i = 0; i < 32; i = i + 1) begin
+                    if (alu_op_a_i[i] == 1'b0) begin
+                        alu_result = alu_result + 1;
+                    end else begin
+                        break;
+                    end
+                end
+            end
+            `ALU_OP_SBCLR: begin
+                alu_result = alu_op_a_i & ~(1'b1 << alu_op_b_i[4:0]);
+            end
             default: begin
                 alu_result = 0;
             end

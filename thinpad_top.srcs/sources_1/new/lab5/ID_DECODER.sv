@@ -227,11 +227,12 @@ module ID_DECODER(
             end
 
             // I-type (ADDI, ANDI,SLLI, SRLI, ORI)
+            // CTZ added
             7'b0010011: begin
                 rf_addr_a_o = rs1;
                 rf_addr_b_o = 0;
                 use_rs1_o = 1;
-                use_rs2_o = 0; // use imm
+                use_rs2_o = 0; // not used
                 imm_o = {{20{instr_i[31]}}, instr_i[31:20]}; // sign-extend
                 ID_mem_mux_o = `ALU_RESULT;
 
@@ -242,35 +243,42 @@ module ID_DECODER(
                 ID_mem_wen_o = 0;
                 ID_mem_signext_o = 0;
                 ID_mem_width_o = 0;
-                case(funct3)
-                    // ADDI
-                    3'b000: begin
-                        instr_type_o = `ADDI;
-                        alu_op_o = `ALU_OP_ADD;
-                    end
-                    // ANDI
-                    3'b111: begin
-                        instr_type_o = `ANDI;
-                        alu_op_o = `ALU_OP_AND;
-                    end
-                    // ORI
-                    3'b110: begin
-                        instr_type_o = `ORI;
-                        alu_op_o = `ALU_OP_OR;
-                    end
-                    // SLLI
-                    3'b001: begin
-                        instr_type_o = `SLLI;
-                        alu_op_o = `ALU_OP_SLL;
-                    end
-                    // SRLI
-                    3'b101: begin
-                        instr_type_o = `SRLI;
-                        alu_op_o = `ALU_OP_SRL;
-                    end
-                    default: begin
-                    end
-                endcase
+                // CTZ
+                if (funct3 == 3'b001 && funct7 == 7'b0110000 && rs2 == 5'b00001) begin
+                    instr_type_o = `CTZ;
+                    alu_op_o = `ALU_OP_CTZ;
+                    imm_o = 0; // not used
+                end else begin
+                    case(funct3)
+                        // ADDI
+                        3'b000: begin
+                            instr_type_o = `ADDI;
+                            alu_op_o = `ALU_OP_ADD;
+                        end
+                        // ANDI
+                        3'b111: begin
+                            instr_type_o = `ANDI;
+                            alu_op_o = `ALU_OP_AND;
+                        end
+                        // ORI
+                        3'b110: begin
+                            instr_type_o = `ORI;
+                            alu_op_o = `ALU_OP_OR;
+                        end
+                        // SLLI
+                        3'b001: begin
+                            instr_type_o = `SLLI;
+                            alu_op_o = `ALU_OP_SLL;
+                        end
+                        // SRLI
+                        3'b101: begin
+                            instr_type_o = `SRLI;
+                            alu_op_o = `ALU_OP_SRL;
+                        end
+                        default: begin
+                        end
+                    endcase
+                end
             end
 
             // I-type (JALR)
@@ -317,7 +325,7 @@ module ID_DECODER(
                 ID_rf_waddr_o = rd;
             end
 
-            // R-type(ADD, AND, OR, XOR)
+            // R-type(ADD, AND, OR, XOR，XNOR, SBCLR)
             7'b0110011: begin
                 case(funct3)
                     // ADD
@@ -366,8 +374,8 @@ module ID_DECODER(
                         end else begin
                         end
                     end
-                    // XOR
                     3'b100: begin
+                        // XOR
                         if (funct7 == 7'b0000000) begin
                             rf_addr_a_o = rs1;
                             rf_addr_b_o = rs2;
@@ -377,6 +385,25 @@ module ID_DECODER(
                             instr_type_o = `XOR;
                             imm_o = 0; // not used
                             alu_op_o = `ALU_OP_XOR;
+
+                            ID_mem_ren_o = 0;
+                            ID_mem_wen_o = 0;
+                            ID_mem_signext_o = 0;
+                            ID_mem_width_o = 0;
+                            ID_mem_mux_o = `ALU_RESULT;
+
+                            ID_rf_wen_o = 1;
+                            ID_rf_waddr_o = rd;
+                        end else if (funct7 == 7'b0100000) begin
+                            // XNOR
+                            rf_addr_a_o = rs1;
+                            rf_addr_b_o = rs2;
+                            use_rs1_o = 1;
+                            use_rs2_o = 1;
+
+                            instr_type_o = `XNOR;
+                            imm_o = 0; // not used
+                            alu_op_o = `ALU_OP_XNOR;
 
                             ID_mem_ren_o = 0;
                             ID_mem_wen_o = 0;
@@ -400,6 +427,29 @@ module ID_DECODER(
                             instr_type_o = `OR;
                             imm_o = 0; // not used
                             alu_op_o = `ALU_OP_OR;
+
+                            ID_mem_ren_o = 0;
+                            ID_mem_wen_o = 0;
+                            ID_mem_signext_o = 0;
+                            ID_mem_width_o = 0;
+                            ID_mem_mux_o = `ALU_RESULT;
+
+                            ID_rf_wen_o = 1;
+                            ID_rf_waddr_o = rd;
+                        end else begin
+                        end
+                    end
+                    // SBCLR
+                    3'b001: begin
+                        if (funct7 == 7'b0100100) begin
+                            rf_addr_a_o = rs1;
+                            rf_addr_b_o = rs2;
+                            use_rs1_o = 1;
+                            use_rs2_o = 1;
+
+                            instr_type_o = `SBCLR;
+                            imm_o = 0; // not used
+                            alu_op_o = `ALU_OP_SBCLR;
 
                             ID_mem_ren_o = 0;
                             ID_mem_wen_o = 0;

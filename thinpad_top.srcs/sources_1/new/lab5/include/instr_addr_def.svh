@@ -25,6 +25,9 @@
 `define BNE 17
 `define AUIPC 18
 `define JAL 19
+`define XNOR 20
+`define CTZ 21
+`define SBCLR 22
 
 // ALU op
 `define ALU_OP_ADD 1
@@ -34,6 +37,9 @@
 `define ALU_OP_SLL 5
 `define ALU_OP_SRL 6
 `define ALU_OP_PC_PLUS_4 7
+`define ALU_OP_XNOR 8
+`define ALU_OP_CTZ 9
+`define ALU_OP_SBCLR 10
 
 // MEM MUX CHOICES
 `define ALU_RESULT 1
