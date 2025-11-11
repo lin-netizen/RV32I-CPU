@@ -22,9 +22,6 @@ module MEM_MUX_WB(
             `DM_RDATA: begin
                 rf_wdata_o = mem_rdata_i;
             end
-            `PC_PLUS_4: begin
-                rf_wdata_o = pc_i + 4;
-            end
             default: begin
                 rf_wdata_o = '0;
             end

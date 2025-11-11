@@ -33,11 +33,11 @@
 `define ALU_OP_XOR 4
 `define ALU_OP_SLL 5
 `define ALU_OP_SRL 6
+`define ALU_OP_PC_PLUS_4 7
 
 // MEM MUX CHOICES
 `define ALU_RESULT 1
 `define DM_RDATA 2
-`define PC_PLUS_4 3
 
 
 

@@ -33,6 +33,9 @@ module EXE_ALU(
             `ALU_OP_SRL: begin
                 alu_result = alu_op_a_i >> alu_op_b_i[4:0];
             end
+            `ALU_OP_PC_PLUS_4: begin
+                alu_result = alu_op_a_i + 4;
+            end
             default: begin
                 alu_result = 0;
             end

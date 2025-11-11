@@ -277,19 +277,19 @@ module ID_DECODER(
             7'b1100111: begin
                 rf_addr_a_o = rs1;
                 rf_addr_b_o = 0;
-                use_rs1_o = 1;
+                use_rs1_o = 0; // use pc
                 use_rs2_o = 0; 
 
                 instr_type_o = `JALR;
                 // sign-extend
                 imm_o = {{20{instr_i[31]}}, instr_i[31:20]};
-                alu_op_o = 0; // not used
+                alu_op_o = `ALU_OP_PC_PLUS_4;
 
                 ID_mem_ren_o = 0;
                 ID_mem_wen_o = 0;
                 ID_mem_signext_o = 0;
                 ID_mem_width_o = 0;
-                ID_mem_mux_o = `PC_PLUS_4;
+                ID_mem_mux_o = `ALU_RESULT;
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
@@ -299,19 +299,19 @@ module ID_DECODER(
             7'b1101111: begin
                 rf_addr_a_o = 0;
                 rf_addr_b_o = 0;
-                use_rs1_o = 0; 
+                use_rs1_o = 0;  // use pc
                 use_rs2_o = 0; 
 
                 instr_type_o = `JAL;
                 // sign-extend and shift left 1
                 imm_o = {{12{instr_i[31]}}, instr_i[19:12], instr_i[20], instr_i[30:21], 1'b0}; 
-                alu_op_o = 0; // not used
+                alu_op_o = `ALU_OP_PC_PLUS_4;
 
                 ID_mem_ren_o = 0;
                 ID_mem_wen_o = 0;
                 ID_mem_signext_o = 0;
                 ID_mem_width_o = 0;
-                ID_mem_mux_o = `PC_PLUS_4;
+                ID_mem_mux_o = `ALU_RESULT;
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
