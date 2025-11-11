@@ -279,7 +279,7 @@ module thinpad_top (
       .EXE_rf_wen_i(EXE_rf_wen),
       .MEM_rf_waddr_i(MEM_rf_waddr),
       .MEM_rf_wdata_i(MEM_rf_wdata),
-      .MEM_rf_wen_i(MEM_rf_wen),
+      .MEM_rf_wen_i(MEM_rf_wen)
   );
 
   ID_BRANCH_PC mod_ID_BRANCH_PC (

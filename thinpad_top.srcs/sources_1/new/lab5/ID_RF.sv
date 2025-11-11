@@ -12,7 +12,7 @@ module ID_RF (
     input logic [`REG_WIDTH-1:0] rf_raddr_a_i,
     input logic [`REG_WIDTH-1:0] rf_raddr_b_i,
     output logic [`DATA_WIDTH-1:0] rf_rdata_a_o,
-    output logic [`DATA_WIDTH-1:0] rf_rdata_b_o
+    output logic [`DATA_WIDTH-1:0] rf_rdata_b_o,
 
     // data bypassing inputs (from EXE, MEM stages)
     input logic [`REG_WIDTH-1:0] EXE_rf_waddr_i,
@@ -20,7 +20,7 @@ module ID_RF (
     input logic EXE_rf_wen_i,
     input logic [`REG_WIDTH-1:0] MEM_rf_waddr_i,
     input logic [`DATA_WIDTH-1:0] MEM_rf_wdata_i,
-    input logic MEM_rf_wen_i,
+    input logic MEM_rf_wen_i
 ); 
 
     // register file
