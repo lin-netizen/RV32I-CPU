@@ -1,5 +1,5 @@
 `include "./include/bitwidth_def.svh"
-
+`include "./include/instr_addr_def.svh"
 module EXE_MEM_REG(
     input wire clk_i,
     input wire rst_i,

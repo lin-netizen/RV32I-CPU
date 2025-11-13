@@ -28,6 +28,14 @@
 `define XNOR 20
 `define CTZ 21
 `define SBCLR 22
+// Exception & Interuption
+`define CSRRW 23
+`define CSRRS 24
+`define CSRRC 25
+`define ECALL 26
+`define EBREAK 27
+`define MRET 28
+`define SLTU 29
 
 // ALU op
 `define ALU_OP_ADD 1
