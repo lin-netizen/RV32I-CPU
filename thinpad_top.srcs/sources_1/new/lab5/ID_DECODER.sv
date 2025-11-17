@@ -324,6 +324,59 @@ module ID_DECODER(
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
             end
+            //I-type:CSRRW,CSRRS,CSRRC & ECALL/EBREAK
+            7'b1110011:begin
+                case(funct3)
+                    //ECALL/EBREAK
+                    3'b000:begin
+                        rf_addr_a_o = 0;
+                        rf_addr_b_o = 0;
+                        use_rs1_o = 0;
+                        use_rs2_o = 0;
+
+                        imm_o = {20'b0,instr_i[31:20]};
+                        instr_type_o = (imm_o)?`EBREAK:`ECALL;
+
+                        alu_op_o = `ALU_OP_ADD;
+
+                        ID_mem_ren_o = 0;
+                        ID_mem_wen_o = 0;
+                        ID_mem_signext_o = 0;
+                        ID_mem_width_o = 0;
+                        ID_mem_mux_o = 0;
+
+                        ID_rf_wen_o = 0;
+                        ID_rf_waddr_o = 0;
+                    end
+                    //CSRRW,CSRRS,CSRRC
+                    3'b001,
+                    3'b010,
+                    3'b111:begin
+                        rf_addr_a_o = rs1;
+                        rf_addr_b_o = 0;
+                        use_rs1_o = 1;
+                        use_rs2_o = 1; // Set as 1 to use 0 as the alu_op_b
+                        instr_type_o = (funct3==3'b001) ? `CSRRW :
+                                       (funct3==3'b010) ? `CSRRS : `CSRRC;
+
+                        imm_o = {20'b0,instr_i[31:20]};
+                        
+                        alu_op_o = `ALU_OP_ADD;
+
+                        ID_mem_ren_o = 0;
+                        ID_mem_wen_o = 0;
+                        ID_mem_signext_o = 0;
+                        ID_mem_width_o = 0;
+                        ID_mem_mux_o = `ALU_RESULT; // alu_result as RF[rs1]
+
+                        ID_rf_wen_o = 1;
+                        ID_rf_waddr_o = rd;
+                    end
+                    default:begin
+                        
+                    end
+                endcase
+            end
 
             // R-type(ADD, AND, OR, XOR，XNOR, SBCLR)
             7'b0110011: begin

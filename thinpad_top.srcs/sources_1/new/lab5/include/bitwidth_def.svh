@@ -15,5 +15,7 @@
 `define ALU_OP_WIDTH 5
 `define INSTR_TYPE_WIDTH 5
 
+`define XLEN 32
+`define CSR_WIDTH 12
 
 `endif
