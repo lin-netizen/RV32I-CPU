@@ -201,6 +201,8 @@ module thinpad_top (
     logic [`ADDR_WIDTH-1:0] ID_pc;
       // Exception
     logic ID_exception_occur;
+    logic ID_IF_exception_occur;
+    logic[`XLEN-1:0] ID_IF_exception_code;
     logic[1:0] ID_priv;
     logic[`XLEN-1:0] ID_exception_code;
 
@@ -219,10 +221,9 @@ module thinpad_top (
         .IF_exception_occur_i(IF_exception_occur),
         .IF_priv_i(IF_priv),
         .IF_exception_code_i(IF_exception_code),
-
-        .ID_exception_occur_o(ID_exception_occur),
+        .ID_IF_exception_occur_o(ID_IF_exception_occur),
         .ID_priv_o(ID_priv),
-        .ID_exception_code_o(ID_exception_code)
+        .ID_IF_exception_code_o(ID_IF_exception_code)
   );
 
   // ID stage signals
@@ -283,7 +284,13 @@ module thinpad_top (
       .ID_rf_wen_o(ID_rf_wen),
       .ID_rf_waddr_o(ID_rf_waddr),
 
-      .ID_csr_addr_o(ID_csr_addr)
+      .ID_csr_addr_o(ID_csr_addr),
+      // exception handle
+      .ID_priv(ID_priv),
+      .ID_IF_exception_occur_i(ID_IF_exception_occur),
+      .ID_IF_exception_code_i(ID_IF_exception_code),
+      .ID_exception_occur_o(ID_exception_occur),
+      .ID_exception_code_o(ID_exception_code)
   );
 
   ID_RF mod_ID_RF (
@@ -356,14 +363,10 @@ module thinpad_top (
 
     // priv
   logic [11:0] EXE_csr_addr;
+  logic [1:0] EXE_priv;
   logic EXE_exception_occur;
-    logic[`XLEN-1:0] EXE_mtvec;
-    logic[`XLEN-1:0] EXE_mie;
-    logic[`XLEN-1:0] EXE_mstatus;
-    logic[`XLEN-1:0] EXE_mip;
-    logic[`XLEN-1:0] EXE_mscratch;
-    logic[`XLEN-1:0] EXE_mcause;
-    logic[`XLEN-1:0] EXE_mepc;
+  logic [`XLEN-1:0] EXE_exception_code;
+
   ID_EXE_REG mod_ID_EXE_REG (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -408,7 +411,15 @@ module thinpad_top (
 
       .stall_id_exe_i(stall_id_exe),
       .bubble_id_exe_i(bubble_id_exe),
-      .EXE_csr_addr_o(EXE_csr_addr)
+      .EXE_csr_addr_o(EXE_csr_addr),
+
+      .ID_priv_i(ID_priv),
+      .ID_exception_occur_i(ID_exception_occur),
+      .ID_exception_code_i(ID_exception_code),
+
+      .EXE_priv_o(EXE_priv),
+      .EXE_exception_occur_o(EXE_exception_occur),
+      .EXE_exception_code_o(EXE_exception_code)
   );
 
   // EXE stage signals
@@ -440,11 +451,15 @@ module thinpad_top (
 
     // exception
   logic [11:0] MEM_csr_addr;
+  logic [1:0] MEM_priv;
   logic MEM_exception_occur;
+  logic MEM_EXE_exception_occur;
+  logic [`XLEN-1:0] MEM_EXE_exception_code;
   assign MEM_exception_occur = 1'b0; // DEBUG : no exception
-    logic[`XLEN-1:0] MEM_exception_code;
-    // DEBUG
-    assign MEM_exception_code = 32'b0;
+  logic[`XLEN-1:0] MEM_exception_code;
+  
+  // DEBUG
+  assign MEM_exception_code = 32'b0;
   
   EXE_MEM_REG mod_EXE_MEM_REG (
       .clk_i(sys_clk),
@@ -484,7 +499,15 @@ module thinpad_top (
       .stall_exe_mem_i(stall_exe_mem),
 
       .EXE_csr_addr_i(EXE_csr_addr),
-      .MEM_csr_addr_o(MEM_csr_addr)
+      .MEM_csr_addr_o(MEM_csr_addr),
+
+      .EXE_priv_i(EXE_priv),
+      .EXE_exception_occur_i(EXE_exception_occur),
+      .EXE_exception_code_i(EXE_exception_code),
+
+      .MEM_priv_o(MEM_priv),
+      .MEM_EXE_exception_occur_o(MEM_EXE_exception_occur),
+      .MEM_EXE_exception_code_o(MEM_EXE_exception_code)
   );
 
   // MEM stage signals

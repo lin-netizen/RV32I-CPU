@@ -25,8 +25,8 @@ module IF_ID_REG(
     input wire[`XLEN-1:0] IF_exception_code_i,
 
     output logic[1:0] ID_priv_o,
-    output logic ID_exception_occur_o,
-    output logic[`XLEN-1:0] ID_exception_code_o
+    output logic ID_IF_exception_occur_o,
+    output logic[`XLEN-1:0] ID_IF_exception_code_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -45,8 +45,8 @@ module IF_ID_REG(
             ID_instr_o <= IF_instr_i;
 
             ID_priv_o <= IF_priv_i;
-            ID_exception_occur_o <= IF_exception_occur_i;
-            ID_exception_code_o <= IF_exception_code_i;
+            ID_IF_exception_occur_o <= IF_exception_occur_i;
+            ID_IF_exception_code_o <= IF_exception_code_i;
         end
     end
 

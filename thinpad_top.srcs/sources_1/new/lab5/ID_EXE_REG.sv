@@ -1,6 +1,6 @@
 `include "./include/bitwidth_def.svh"
 `include "./include/instr_addr_def.svh"
-
+`include "./include/csr_index.svh"
 module ID_EXE_REG(
     input wire clk_i,
     input wire rst_i,
@@ -51,7 +51,14 @@ module ID_EXE_REG(
     input wire bubble_id_exe_i,
     // CSR
     input wire[11:0] ID_csr_addr_i,
-    output reg[11:0] EXE_csr_addr_o
+    output reg[11:0] EXE_csr_addr_o,
+    //Exception
+    input wire [1:0] ID_priv_i,
+    input wire ID_exception_occur_i,
+    input wire [`XLEN-1:0] ID_exception_code_i,
+    output reg [1:0] EXE_priv_o,
+    output reg EXE_exception_occur_o,
+    output reg [`XLEN-1:0] EXE_exception_code_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -72,6 +79,10 @@ module ID_EXE_REG(
 
             EXE_pc_o <= `PC_NOP_ADDR;
             EXE_csr_addr_o <= 12'b0;
+
+            EXE_priv_o <= `PRIV_M;
+            EXE_exception_occur_o <= 1'b0;
+            EXE_exception_code_o <= 0;
         end
         else if (stall_id_exe_i) begin
         end
@@ -92,6 +103,10 @@ module ID_EXE_REG(
 
             EXE_pc_o <= `PC_NOP_ADDR;
             EXE_csr_addr_o <= 12'b0;
+
+            EXE_priv_o <= EXE_priv_o;
+            EXE_exception_occur_o <= 1'b0;
+            EXE_exception_code_o <= 0;
         end
         else begin
             alu_op_a_o <= alu_op_a_i;
@@ -112,6 +127,10 @@ module ID_EXE_REG(
 
             EXE_pc_o <= ID_pc_i;
             EXE_csr_addr_o <= ID_csr_addr_i;
+
+            EXE_priv_o <= ID_priv_i;
+            EXE_exception_occur_o <= ID_exception_occur_i;
+            EXE_exception_code_o <= ID_exception_code_i;
         end
     end
 
