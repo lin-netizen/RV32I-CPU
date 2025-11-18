@@ -17,7 +17,16 @@ module IF_ID_REG(
 
     // conflict control signals
     input wire stall_if_id_i,
-    input wire bubble_if_id_i
+    input wire bubble_if_id_i,
+
+    // EXCEPTION
+    input wire[1:0] IF_priv_i,
+    input wire IF_exception_occur_i,
+    input wire[`XLEN-1:0] IF_exception_code_i,
+
+    output logic[1:0] ID_priv_o,
+    output logic ID_exception_occur_o,
+    output logic[`XLEN-1:0] ID_exception_code_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -34,6 +43,10 @@ module IF_ID_REG(
         else begin
             ID_pc_o <= IF_pc_i;
             ID_instr_o <= IF_instr_i;
+
+            ID_priv_o <= IF_priv_i;
+            ID_exception_occur_o <= IF_exception_occur_i;
+            ID_exception_code_o <= IF_exception_code_i;
         end
     end
 

@@ -35,6 +35,9 @@ module MEM_CSR(
     output reg[`DATA_WIDTH-1:0] MEM_rf_wdata_o,
     // 来自控制器的异常处理信息
     input wire exception_handle_i,
+    input wire [`XLEN-1:0]excptions_code_i,
+    input wire [`ADDR_WIDTH-1:0] excptions_pc_i, 
+
     input wire [`XLEN-1:0] CSR_mtvec_i,
     input wire [`XLEN-1:0] CSR_mscratch_i, 
     input wire [`XLEN-1:0] CSR_mepc_i,
@@ -78,6 +81,15 @@ module MEM_CSR(
     assign mpp_reg = (csr_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M; 
     assign mpie_reg = CSR_mstatus[`MSTATUS_MPIE];
     assign mtvec_mode= (csr_data_w[1:0]==`MTVEC_MODE_VECTORED)?`MTVEC_MODE_VECTORED:`MTVEC_MODE_DIRECT;
+    
+    assign CSR_mtvec_o = CSR_mtvec;    
+    assign CSR_mscratch_o = CSR_msratch;    
+    assign CSR_mepc_o = CSR_mepc;
+    assign CSR_mcause_o = CSR_mcause;
+    assign CSR_mstatus_o = CSR_mstatus;
+    assign CSR_mie_o = CSR_mie;
+    assign CSR_mip_o = CSR_mip;
+
     always_comb begin : CSR_READ
         case(MEM_csr_addr_i)
             `MTVEC:begin
@@ -205,13 +217,7 @@ module MEM_CSR(
             CSR_mie <= 0;
             CSR_mip <= 0;
         end else begin
-            if(MEM_priv_i != `PRIV_M) begin
-                //仅当当前特权态为M态时，才允许写CSR寄存器
-                //TODO: 抛出异常
-            end
-            //需要完成WARL修正
-            //CSRRC/CSRRS/CSRRW:不可写入的寄存器：mepc,mcause,mip
-            else begin
+            if(! exception_handle_i) begin
                 case(MEM_instr_type_i)
                     `CSRRW: begin
                         case(MEM_instr_i[31:20])
@@ -320,6 +326,13 @@ module MEM_CSR(
                     default: begin
                     end
                 endcase
+            end else begin
+                //接到异常信号，修改寄存器的值做出对应的行动
+                CSR_mepc <= excptions_pc_i;
+                CSR_mcause <= {1'b0,excptions_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
+                CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+                CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
             end
         end
     end

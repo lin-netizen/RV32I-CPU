@@ -8,16 +8,16 @@
 `define SEI 9   //Supervisor external interrupt
 `define MEI 11  //Machine external interrupt
 
-`define E_INST_ADDR_MIS 0       //Instruction address misaligned
+`define E_INST_ADDR_MISALIGN 0       //Instruction address misaligned
 `define E_INST_ACC_FAULT 1      //Instruction access fault
 `define E_INST_ILLEGAL 2        //Illegal instruction
 
 `define E_BREAK 3               //Breakpoint
 
-`define E_LOAD_ADDR_MIS 4       //Load address misaligned
+`define E_LOAD_ADDR_MISALIGN 4       //Load address misaligned
 `define E_LOAD_ACC_FAULT 5      //Load access fault
 
-`define E_STORE_ADDR_MIS 6      //Store address misaligned
+`define E_STORE_ADDR_MISALIGN 6      //Store address misaligned
 `define E_STORE_ACC_FAULT 7     //Store access fault
 
 `define E_ENV_CALL_U 8          //Environment call from U-mode
