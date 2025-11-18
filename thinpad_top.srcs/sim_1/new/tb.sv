@@ -46,10 +46,10 @@ module tb;
   wire uart_tsre;  // 数据发送完毕标志
 
   // Windows 需要注意路径分隔符的转义，例如 "D:\\foo\\bar.bin"
-  parameter BASE_RAM_INIT_FILE = "C:/cod25-grp73/thinpad_top.srcs/sources_1/new/lab5/testcase/test_load-use.bin"; // BaseRAM 初始化文件，请修改为实际的绝对路径
+  parameter BASE_RAM_INIT_FILE = "E:\\Codes\\2025\\Autumn\\PCO\\cod25-grp73\\thinpad_top.srcs\\sources_1\\new\\lab5\\testcase\\csr_rw.bin"; // BaseRAM 初始化文件，请修改为实际的绝对路径
   //parameter BASE_RAM_INIT_FILE = "C:/cod25-xy-shi22/thinpad_top.srcs/sources_1/new/lab5/testcase/test1.bin";
-  parameter EXT_RAM_INIT_FILE = "/tmp/eram.bin";  // ExtRAM 初始化文件，请修改为实际的绝对路径
-  parameter FLASH_INIT_FILE = "/tmp/kernel.elf";  // Flash 初始化文件，请修改为实际的绝对路径
+  parameter EXT_RAM_INIT_FILE = "E:\\Codes\\2025\\Autumn\\PCO\\cod25-grp73\\thinpad_top.srcs\\sources_1\\new\\lab5\\testcase\\sum.bin";  // ExtRAM 初始化文件，请修改为实际的绝对路径
+  parameter FLASH_INIT_FILE = "E:/Codes/2025/Autumn/PCO/rv-2025/supervisor-rv/kernel/kernel.elf";  // Flash 初始化文件，请修改为实际的绝对路径
 
   initial begin
     // 在这里可以自定义测试输入序列，例如：

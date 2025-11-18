@@ -28,18 +28,15 @@ module MEM_CSR(
     input wire rst,
     input wire [`INSTR_TYPE_WIDTH-1:0] MEM_instr_type_i,
     input wire [`INSTR_WIDTH-1:0] MEM_instr_i,
-    input wire [`DATA_WIDTH-1:0] MEM_mux_wdata_i,
-    input wire [`REG_WIDTH-1:0] MEM_rf_waddr_i,
+    input wire [`DATA_WIDTH-1:0] MEM_alu_result_i,
+    input wire [11:0]MEM_csr_addr_i,
     //特权级信息
     input wire [1:0] MEM_priv_i,
-    //WB阶段的数据旁路
-    input wire [`REG_WIDTH-1:0] WB_rf_waddr_i,
-    input wire [`DATA_WIDTH-1:0] WB_rf_wdata_i,
     output reg[`DATA_WIDTH-1:0] MEM_rf_wdata_o,
     // 来自控制器的异常处理信息
     input wire exception_handle_i,
-    input wire  [`XLEN-1:0] CSR_mtvec_i,
-    input wire [`XLEN-1:0] CSR_msratch_i, 
+    input wire [`XLEN-1:0] CSR_mtvec_i,
+    input wire [`XLEN-1:0] CSR_mscratch_i, 
     input wire [`XLEN-1:0] CSR_mepc_i,
     input wire [`XLEN-1:0] CSR_mcause_i,
     input wire [`XLEN-1:0] CSR_mstatus_i,
@@ -47,14 +44,13 @@ module MEM_CSR(
     input wire [`XLEN-1:0] CSR_mip_i,
 
     output reg  [`XLEN-1:0] CSR_mtvec_o,
-    output reg [`XLEN-1:0] CSR_msratch_o, 
+    output reg [`XLEN-1:0] CSR_mscratch_o, 
     output reg [`XLEN-1:0] CSR_mepc_o,
     output reg [`XLEN-1:0] CSR_mcause_o,
     output reg [`XLEN-1:0] CSR_mstatus_o,
     output reg [`XLEN-1:0] CSR_mie_o,
     output reg [`XLEN-1:0] CSR_mip_o
     );
-    logic [11:0] csr_addr;
 
     logic[`XLEN-1:0] csr_data_w;
     logic [`XLEN-1:0] csrrs_data_w;
@@ -78,15 +74,12 @@ module MEM_CSR(
     logic [`XLEN-1:0] PMP_cfg0;
     logic [`XLEN-1:0] PMP_addr0;
 
-    assign csr_addr = MEM_instr_i[31:20];
-    // bypassing rf data from WB_stage of last instr
-    // 监控程序中只涉及M态和U态
-    assign csr_data_w = (MEM_rf_waddr_i==WB_rf_waddr_i)?WB_rf_wdata_i:MEM_mux_wdata_i;
+    assign csr_data_w = MEM_alu_result_i;
     assign mpp_reg = (csr_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M; 
     assign mpie_reg = CSR_mstatus[`MSTATUS_MPIE];
     assign mtvec_mode= (csr_data_w[1:0]==`MTVEC_MODE_VECTORED)?`MTVEC_MODE_VECTORED:`MTVEC_MODE_DIRECT;
     always_comb begin : CSR_READ
-        case(csr_addr)
+        case(MEM_csr_addr_i)
             `MTVEC:begin
                 csr_data_r = CSR_mtvec;
             end
@@ -123,7 +116,7 @@ module MEM_CSR(
             //RAW
             `CSRRS:begin
                 MEM_rf_wdata_o = csr_data_r;
-                case(csr_addr)
+                case(MEM_csr_addr_i)
                     `MTVEC:begin
                         csrrs_data_w = CSR_mtvec | csr_data_w;
                     end
@@ -158,7 +151,7 @@ module MEM_CSR(
             end
             `CSRRC:begin
                 MEM_rf_wdata_o = csr_data_r;
-                case(csr_addr)
+                case(MEM_csr_addr_i)
                     `MTVEC:begin
                         csrrc_data_w = CSR_mtvec& (~csr_data_w);
                     end
@@ -195,6 +188,7 @@ module MEM_CSR(
                 MEM_rf_wdata_o = csr_data_r;
             end                
             default:begin
+                MEM_rf_wdata_o = MEM_alu_result_i;
             end
         endcase
     end

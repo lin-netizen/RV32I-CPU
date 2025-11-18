@@ -31,7 +31,10 @@ module ID_DECODER(
 
     // to ID_EXE_REG, used for WB stage
     output logic ID_rf_wen_o,
-    output logic [`REG_WIDTH-1:0] ID_rf_waddr_o
+    output logic [`REG_WIDTH-1:0] ID_rf_waddr_o,
+
+    // to CSR_FILE
+    output logic [11:0] ID_csr_addr_o
 );
 
     logic [6:0] opcode;
@@ -71,6 +74,7 @@ module ID_DECODER(
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
+                ID_csr_addr_o = 12'b0;
             end
             // AUIPC
             7'b0010111: begin
@@ -86,10 +90,13 @@ module ID_DECODER(
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
+                ID_csr_addr_o = 12'b0;
+
             end
 
             //B-type (BEQ, BNE)
             7'b1100011: begin
+                ID_csr_addr_o = 12'b0;
                 case(funct3)
                     // BEQ
                     3'b000: begin
@@ -174,6 +181,8 @@ module ID_DECODER(
                         // invalid funct3 for S-type
                     end
                 endcase
+                ID_csr_addr_o = 12'b0;
+
             end
 
             // I-type(LB,LW)
@@ -224,6 +233,8 @@ module ID_DECODER(
                     default: begin
                     end
                 endcase
+                ID_csr_addr_o = 12'b0;
+
             end
 
             // I-type (ADDI, ANDI,SLLI, SRLI, ORI)
@@ -243,6 +254,8 @@ module ID_DECODER(
                 ID_mem_wen_o = 0;
                 ID_mem_signext_o = 0;
                 ID_mem_width_o = 0;
+                ID_csr_addr_o = 12'b0;
+
                 // CTZ
                 if (funct3 == 3'b001 && funct7 == 7'b0110000 && rs2 == 5'b00001) begin
                     instr_type_o = `CTZ;
@@ -301,6 +314,7 @@ module ID_DECODER(
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
+                ID_csr_addr_o = 12'b0;
             end
 
             // J-type (JAL)
@@ -323,9 +337,11 @@ module ID_DECODER(
 
                 ID_rf_wen_o = 1;
                 ID_rf_waddr_o = rd;
+                ID_csr_addr_o = 12'b0;
             end
             //I-type:CSRRW,CSRRS,CSRRC & ECALL/EBREAK
             7'b1110011:begin
+                ID_csr_addr_o = instr_i[31:20];
                 case(funct3)
                     //ECALL/EBREAK
                     3'b000:begin
@@ -351,7 +367,7 @@ module ID_DECODER(
                     //CSRRW,CSRRS,CSRRC
                     3'b001,
                     3'b010,
-                    3'b111:begin
+                    3'b011:begin
                         rf_addr_a_o = rs1;
                         rf_addr_b_o = 0;
                         use_rs1_o = 1;
@@ -380,6 +396,8 @@ module ID_DECODER(
 
             // R-type(ADD, AND, OR, XOR，XNOR, SBCLR)
             7'b0110011: begin
+                ID_csr_addr_o = 12'b0;
+
                 case(funct3)
                     // ADD
                     3'b000: begin
@@ -520,7 +538,7 @@ module ID_DECODER(
                 endcase
             end
             default: begin
-
+                ID_csr_addr_o = 12'b0;
             end
         endcase
     end

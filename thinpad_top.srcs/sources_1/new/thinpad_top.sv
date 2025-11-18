@@ -1,6 +1,6 @@
 `default_nettype none
 `include "./lab5/include/bitwidth_def.svh"
-
+`include "./lab5/include/csr_index.svh"
 module thinpad_top (
     input wire clk_50M,     // 50MHz 时钟输入
     input wire clk_11M0592, // 11.0592MHz 时钟输入（备用，可不用）
@@ -125,6 +125,8 @@ module thinpad_top (
   logic bubble_exe_mem;
   logic bubble_mem_wb;
 
+  logic [1:0] current_priv;
+  assign current_priv = `PRIV_M; //DEBUG: always run in M mode
   // IF stage signals
 
   logic [`ADDR_WIDTH-1:0] IF_pc;
@@ -142,6 +144,15 @@ module thinpad_top (
   logic IF_wbm_im_stb;
   logic IF_wbm_im_ack;
   logic [`SEL_WIDTH-1:0] IF_wbm_im_sel;
+  // PRIV
+  logic IF_exception_occur;
+  logic[`XLEN-1:0] IF_mtvec;
+  logic[`XLEN-1:0] IF_mie;
+  logic[`XLEN-1:0] IF_mstatus;
+  logic[`XLEN-1:0] IF_mip;
+  logic[`XLEN-1:0] IF_mscratch;
+  logic[`XLEN-1:0] IF_mcause;
+  logic[`XLEN-1:0] IF_mepc;
 
   IF_MUX_PC mod_IF_MUX_PC (
       .pc_i(IF_pc),
@@ -187,6 +198,15 @@ module thinpad_top (
     // IF_ID signals
     logic [`DATA_WIDTH-1:0] ID_instr;
     logic [`ADDR_WIDTH-1:0] ID_pc;
+      // PRIV
+  logic ID_exception_occur;
+    logic[`XLEN-1:0] ID_mtvec;
+    logic[`XLEN-1:0] ID_mie;
+    logic[`XLEN-1:0] ID_mstatus;
+    logic[`XLEN-1:0] ID_mip;
+    logic[`XLEN-1:0] ID_mscratch;
+    logic[`XLEN-1:0] ID_mcause;
+    logic[`XLEN-1:0] ID_mepc;
 
   IF_ID_REG mod_IF_ID_REG (
         .clk_i(sys_clk),
@@ -233,6 +253,7 @@ module thinpad_top (
   logic [`DATA_WIDTH-1:0] WB_rf_wdata;
   logic WB_rf_wen;
 
+  logic [11:0] ID_csr_addr;
 
 
   ID_DECODER mod_ID_DECODER (
@@ -257,7 +278,9 @@ module thinpad_top (
       .ID_mem_mux_o(ID_mem_mux),
 
       .ID_rf_wen_o(ID_rf_wen),
-      .ID_rf_waddr_o(ID_rf_waddr)
+      .ID_rf_waddr_o(ID_rf_waddr),
+
+      .ID_csr_addr_o(ID_csr_addr)
   );
 
   ID_RF mod_ID_RF (
@@ -328,6 +351,16 @@ module thinpad_top (
   logic EXE_rf_wen;
   logic [`REG_WIDTH-1:0] EXE_rf_waddr;
 
+    // priv
+  logic [11:0] EXE_csr_addr;
+  logic EXE_exception_occur;
+    logic[`XLEN-1:0] EXE_mtvec;
+    logic[`XLEN-1:0] EXE_mie;
+    logic[`XLEN-1:0] EXE_mstatus;
+    logic[`XLEN-1:0] EXE_mip;
+    logic[`XLEN-1:0] EXE_mscratch;
+    logic[`XLEN-1:0] EXE_mcause;
+    logic[`XLEN-1:0] EXE_mepc;
   ID_EXE_REG mod_ID_EXE_REG (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -350,6 +383,8 @@ module thinpad_top (
 
       .ID_pc_i(ID_pc),
 
+      .ID_csr_addr_i(ID_csr_addr),
+
       .alu_op_a_o(EXE_alu_op_a),
       .alu_op_b_o(EXE_alu_op_b),
       .alu_op_o(EXE_alu_op),
@@ -369,7 +404,8 @@ module thinpad_top (
       .EXE_pc_o(EXE_pc),
 
       .stall_id_exe_i(stall_id_exe),
-      .bubble_id_exe_i(bubble_id_exe)
+      .bubble_id_exe_i(bubble_id_exe),
+      .EXE_csr_addr_o(EXE_csr_addr)
   );
 
   // EXE stage signals
@@ -399,6 +435,26 @@ module thinpad_top (
   logic MEM_rf_wen;
   logic [`REG_WIDTH-1:0] MEM_rf_waddr;
 
+    // exception
+  logic [11:0] MEM_csr_addr;
+  logic MEM_exception_occur;
+  assign MEM_exception_occur = 1'b0; // DEBUG : no exception
+    logic[`XLEN-1:0] MEM_mtvec;
+    logic[`XLEN-1:0] MEM_mie;
+    logic[`XLEN-1:0] MEM_mstatus;
+    logic[`XLEN-1:0] MEM_mip;
+    logic[`XLEN-1:0] MEM_mscratch;
+    logic[`XLEN-1:0] MEM_mcause;
+    logic[`XLEN-1:0] MEM_mepc;
+    // DEBUG
+    assign MEM_mtvec = 32'b0;
+    assign MEM_mie = 32'b0;
+    assign MEM_mstatus = 32'b0;
+    assign MEM_mip = 32'b0;
+    assign MEM_mscratch = 32'b0;
+    assign MEM_mcause = 32'b0;
+    assign MEM_mepc = 32'b0;
+  
   EXE_MEM_REG mod_EXE_MEM_REG (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -434,7 +490,10 @@ module thinpad_top (
       .MEM_pc_o(MEM_pc),
 
       .bubble_exe_mem_i(bubble_exe_mem),
-      .stall_exe_mem_i(stall_exe_mem)
+      .stall_exe_mem_i(stall_exe_mem),
+
+      .EXE_csr_addr_i(EXE_csr_addr),
+      .MEM_csr_addr_o(MEM_csr_addr)
   );
 
   // MEM stage signals
@@ -451,7 +510,7 @@ module thinpad_top (
   logic MEM_wbm_dm_ack;
   // for WB
   logic [`DATA_WIDTH-1:0] MEM_rf_wdata;
-
+  logic [`DATA_WIDTH-1:0] MEM_CSR_rf_wdata;
   MEM_DM mod_MEM_DM (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -476,21 +535,56 @@ module thinpad_top (
       .mem_rdata_o(MEM_DM_rdata),
       .mem_ack_o(MEM_DM_ack)
   );
+    //VER2:CSR_INSTR
+  MEM_CSR CSR_HANDLER(
+    .clk(sys_clk),
+    .rst(sys_rst),
+    .MEM_instr_type_i(MEM_instr_type),
+    .MEM_instr_i(MEM_instr),
+    .MEM_alu_result_i(MEM_alu_result),
+    .MEM_priv_i(current_priv),
+    .MEM_csr_addr_i(MEM_csr_addr),
+    .MEM_rf_wdata_o(MEM_CSR_rf_wdata),
 
+    .exception_handle_i(MEM_exception_occur),
+    .CSR_mtvec_i(MEM_mtvec),
+    .CSR_mscratch_i(MEM_mscratch),
+    .CSR_mepc_i(MEM_mepc),
+    .CSR_mcause_i(MEM_mcause),
+    .CSR_mstatus_i(MEM_mstatus),
+    .CSR_mip_i(MEM_mip),
+    .CSR_mie_i(MEM_mie),
+
+    .CSR_mtvec_o(WB_mtvec),
+    .CSR_mscratch_o(WB_mscratch),
+    .CSR_mepc_o(WB_mepc),
+    .CSR_mcause_o(WB_mcause),
+    .CSR_mstatus_o(WB_mstatus),
+    .CSR_mip_o(WB_mip),
+    .CSR_mie_o(WB_mie)
+  );
   MEM_MUX_WB mod_MEM_MUX_WB (
       .pc_i(MEM_pc),
       .mem_rdata_i(MEM_DM_rdata),
-      .alu_result_i(MEM_alu_result),
+      .alu_result_i(MEM_CSR_rf_wdata),
       .mem_mux_i(MEM_mem_mux),
 
       .rf_wdata_o(MEM_rf_wdata)
   );
-
   // MEM_WB_REG signals
   logic [`DATA_WIDTH-1:0] WB_pc;
   logic [`INSTR_TYPE_WIDTH-1:0]  WB_instr_type; //debug
   logic [`DATA_WIDTH-1:0] WB_instr; //debug
 
+  // priv
+  logic WB_exception_occur;
+    logic[`XLEN-1:0] WB_mtvec;
+    logic[`XLEN-1:0] WB_mie;
+    logic[`XLEN-1:0] WB_mstatus;
+    logic[`XLEN-1:0] WB_mip;
+    logic[`XLEN-1:0] WB_mscratch;
+    logic[`XLEN-1:0] WB_mcause;
+    logic[`XLEN-1:0] WB_mepc;
   MEM_WB_REG mod_MEM_WB_REG (
       .clk_i(sys_clk),
       .rst_i(sys_rst),

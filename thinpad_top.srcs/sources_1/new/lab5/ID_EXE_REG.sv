@@ -48,7 +48,10 @@ module ID_EXE_REG(
 
     // conflict control signals
     input wire stall_id_exe_i,
-    input wire bubble_id_exe_i
+    input wire bubble_id_exe_i,
+    // CSR
+    input wire[11:0] ID_csr_addr_i,
+    output reg[11:0] EXE_csr_addr_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -68,6 +71,7 @@ module ID_EXE_REG(
             EXE_rf_waddr_o <= '0;
 
             EXE_pc_o <= `PC_NOP_ADDR;
+            EXE_csr_addr_o <= 12'b0;
         end
         else if (stall_id_exe_i) begin
         end
@@ -87,6 +91,7 @@ module ID_EXE_REG(
             EXE_rf_waddr_o <= '0;
 
             EXE_pc_o <= `PC_NOP_ADDR;
+            EXE_csr_addr_o <= 12'b0;
         end
         else begin
             alu_op_a_o <= alu_op_a_i;
@@ -106,6 +111,7 @@ module ID_EXE_REG(
             EXE_rf_waddr_o <= ID_rf_waddr_i;
 
             EXE_pc_o <= ID_pc_i;
+            EXE_csr_addr_o <= ID_csr_addr_i;
         end
     end
 
