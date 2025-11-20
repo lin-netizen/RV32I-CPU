@@ -35,16 +35,8 @@ module MEM_CSR(
     output reg[`DATA_WIDTH-1:0] MEM_rf_wdata_o,
     // 来自控制器的异常处理信息
     input wire exception_handle_i,
-    input wire [`XLEN-1:0]excptions_code_i,
-    input wire [`ADDR_WIDTH-1:0] excptions_pc_i, 
-
-    input wire [`XLEN-1:0] CSR_mtvec_i,
-    input wire [`XLEN-1:0] CSR_mscratch_i, 
-    input wire [`XLEN-1:0] CSR_mepc_i,
-    input wire [`XLEN-1:0] CSR_mcause_i,
-    input wire [`XLEN-1:0] CSR_mstatus_i,
-    input wire [`XLEN-1:0] CSR_mie_i,
-    input wire [`XLEN-1:0] CSR_mip_i,
+    input wire [`XLEN-1:0]exception_code_i,
+    input wire [`ADDR_WIDTH-1:0] exception_pc_i, 
 
     output reg  [`XLEN-1:0] CSR_mtvec_o,
     output reg [`XLEN-1:0] CSR_mscratch_o, 
@@ -328,8 +320,8 @@ module MEM_CSR(
                 endcase
             end else begin
                 //接到异常信号，修改寄存器的值做出对应的行动
-                CSR_mepc <= excptions_pc_i;
-                CSR_mcause <= {1'b0,excptions_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
+                CSR_mepc <= exception_pc_i;
+                CSR_mcause <= {1'b0,exception_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
                 CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
                 CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
                 CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;

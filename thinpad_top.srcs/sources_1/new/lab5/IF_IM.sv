@@ -80,7 +80,10 @@ module IF_IM(
     end
     // exception type detection
     logic inst_acc_fault_u,inst_addr_misalign;
-    logic inst_page_fault; //TODO: not implemented
+    //TODO: page implemented
+    logic inst_page_fault; 
+    assign inst_page_fault = 0;
+    
     assign inst_acc_fault = ~((cur_priv_i==`PRIV_U)&&(fetch_addr_i>=`USER_SPACE_START)&&(fetch_addr_i<=`USER_SPACE_END));
     assign inst_addr_misalign = (fetch_addr_i[1:0]!=2'b00);    
     assign IF_exception_occur_o = inst_acc_fault | inst_addr_misalign | inst_page_fault;

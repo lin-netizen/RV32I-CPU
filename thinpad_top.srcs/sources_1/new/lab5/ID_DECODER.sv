@@ -43,7 +43,7 @@ module ID_DECODER(
     input wire ID_IF_exception_occur_i,
     input wire [`XLEN-1:0]ID_IF_exception_code_i,
     output logic ID_exception_occur_o,
-    output logic[`XLEN-1:0] ID_exception_code
+    output logic[`XLEN-1:0] ID_exception_code_o
 );
 
     logic [6:0] opcode;
@@ -83,14 +83,14 @@ module ID_DECODER(
                          (opcode==7'b0000011 && (funct3!=3'b000 && funct3 !=3'b010))||
                          (opcode==7'b0010011 && (funct3!=3'b000 && funct3!= 3'b001 && funct3 !=3'b111 && funct3 !=3'b110 && funct3 !=3'b001 && funct3 !=3'b101))||
                          (opcode==7'b1110011 && (funct3!=3'b000 && funct3 !=3'b001 && funct3 !=3'b010 && funct3 !=3'b011))||
-                         (opcode=7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100));  
+                         (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100));  
 
-    assign funct7_error = (opcode=7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
-                          (opcode=7'b0110011 && funct3==3'b000 && funct7 != 7'b0000000)|| //ADD
-                          (opcode=7'b0110011 && funct3==3'b111 && funct7 != 7'b0000000)|| //AND
-                          (opcode=7'b0110011 && funct3==3'b001 && funct7 != 7'b0100100)|| //SBCLR
-                          (opcode=7'b0110011 && funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
-                          (opcode=7'b0110011 && funct3==3'b110 && (funct7 != 7'b0000000)); //OR
+    assign funct7_error = (opcode==7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
+                          (opcode==7'b0110011 && funct3==3'b000 && funct7 != 7'b0000000)|| //ADD
+                          (opcode==7'b0110011 && funct3==3'b111 && funct7 != 7'b0000000)|| //AND
+                          (opcode==7'b0110011 && funct3==3'b001 && funct7 != 7'b0100100)|| //SBCLR
+                          (opcode==7'b0110011 && funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
+                          (opcode==7'b0110011 && funct3==3'b110 && (funct7 != 7'b0000000)); //OR
     
     assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)); // CSR instructions in user mode
 
@@ -99,7 +99,7 @@ module ID_DECODER(
     always_comb begin
         if(tmp_exception_occur)begin
             ID_exception_occur_o = tmp_exception_occur;
-            ID_exception_code = `E_INST_ILLEGAL;
+            ID_exception_code_o = `E_INST_ILLEGAL;
             //视作NOP指令进行译码
             rf_addr_a_o = 5'b0;        // rs1 = x0
             rf_addr_b_o = 5'b0;        // rs2 = x0  
@@ -123,7 +123,7 @@ module ID_DECODER(
         //保证在IF出现异常的情况下，指令是合法的（NOP）
         else begin
             ID_exception_occur_o = ID_IF_exception_occur_i;
-            ID_exception_code = ID_IF_exception_code_i;
+            ID_exception_code_o = ID_IF_exception_code_i;
             case(opcode)
                 // U-type(LUI, AUIPC)
                 //LUI

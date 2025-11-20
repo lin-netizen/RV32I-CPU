@@ -192,8 +192,8 @@ module thinpad_top (
       //excetion detection
       .cur_priv_i(current_priv),
       .IF_priv_o(IF_priv),
-      .exception_occur_o(IF_exception_occur),
-      .exception_code_o(IF_exception_code)
+      .IF_exception_occur_o(IF_exception_occur),
+      .IF_exception_code_o(IF_exception_code)
   );
 
     // IF_ID signals
@@ -455,7 +455,6 @@ module thinpad_top (
   logic MEM_exception_occur;
   logic MEM_EXE_exception_occur;
   logic [`XLEN-1:0] MEM_EXE_exception_code;
-  assign MEM_exception_occur = 1'b0; // DEBUG : no exception
   logic[`XLEN-1:0] MEM_exception_code;
   
   // DEBUG
@@ -510,6 +509,19 @@ module thinpad_top (
       .MEM_EXE_exception_code_o(MEM_EXE_exception_code)
   );
 
+  MEM_EXPT_DETECT mod_MEM_EXCEPTION_DETECTOR(
+    .alu_result_i(MEM_alu_result),
+    .mem_wen_i(MEM_mem_wen),
+    .mem_ren_i(MEM_mem_ren),
+    .mem_width_i(MEM_mem_width),
+
+    .MEM_priv_i(MEM_priv),
+    .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur),
+    .MEM_EXE_exception_code_i(MEM_EXE_exception_code),
+
+    .MEM_exception_occur_o(MEM_exception_occur),
+    .MEM_exception_code_o(MEM_exception_code)
+  );
   // MEM stage signals
   logic MEM_DM_ack;
   logic [`DATA_WIDTH-1:0] MEM_DM_rdata;

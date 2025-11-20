@@ -1,5 +1,6 @@
 `include "./include/bitwidth_def.svh"
 `include "./include/instr_addr_def.svh"
+`include "./include/csr_index.svh"
 module EXE_MEM_REG(
     input wire clk_i,
     input wire rst_i,
@@ -41,7 +42,15 @@ module EXE_MEM_REG(
 
     //CSR
     input logic[11:0] EXE_csr_addr_i,
-    output logic[11:0] MEM_csr_addr_o
+    output logic[11:0] MEM_csr_addr_o,
+
+    //Exception
+    input logic EXE_exception_occur_i,
+    input logic[1:0] EXE_priv_i,
+    input logic[`XLEN-1:0] EXE_exception_code_i,
+    output logic MEM_EXE_exception_occur_o,
+    output logic[1:0] MEM_priv_o,
+    output logic[`XLEN-1:0] MEM_EXE_exception_code_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -57,6 +66,10 @@ module EXE_MEM_REG(
             MEM_rf_waddr_o <= '0;
             MEM_pc_o <= `PC_ENTER_ADDR;
             MEM_csr_addr_o <= 12'b0;
+
+            MEM_EXE_exception_occur_o <= 1'b0;
+            MEM_priv_o <= `PRIV_M;
+            MEM_EXE_exception_code_o <= '0;
         end else if(stall_exe_mem_i) begin
             
         end else if(bubble_exe_mem_i) begin
@@ -71,6 +84,9 @@ module EXE_MEM_REG(
             MEM_rf_waddr_o <= '0;
             MEM_pc_o <= `PC_NOP_ADDR;
             MEM_csr_addr_o <= 12'b0;
+            MEM_EXE_exception_occur_o <= 1'b0;
+            MEM_priv_o <= MEM_priv_o;
+            MEM_EXE_exception_code_o <= '0;
         end else begin
             alu_result_o <= alu_result_i;
             MEM_mem_wen_o <= EXE_mem_wen_i;
@@ -85,6 +101,10 @@ module EXE_MEM_REG(
             MEM_instr_type_o <= EXE_instr_type_i; //debug
             MEM_instr_o <= EXE_instr_i; //debug
             MEM_csr_addr_o <= EXE_csr_addr_i;
+
+            MEM_priv_o <= EXE_priv_i;
+            MEM_EXE_exception_occur_o <= EXE_exception_occur_i;
+            MEM_EXE_exception_code_o <= EXE_exception_code_i;
         end
     end
 

@@ -1,6 +1,6 @@
 `include "./include/instr_addr_def.svh"
 `include "./include/bitwidth_def.svh"
-
+`include "./include/csr_index.svh"
 module IF_ID_REG(
     input wire clk_i,
     input wire rst_i,
@@ -33,12 +33,18 @@ module IF_ID_REG(
         if(rst_i) begin
             ID_pc_o <= `PC_NOP_ADDR;
             ID_instr_o <= `INSTR_NOP;
+            ID_priv_o <= `PRIV_M;
+            ID_IF_exception_occur_o <= 0;
+            ID_IF_exception_code_o <= 0;
         end
         else if (stall_if_id_i) begin
         end
         else if (bubble_if_id_i) begin
             ID_pc_o <= `PC_NOP_ADDR;
             ID_instr_o <= `INSTR_NOP;
+            ID_priv_o <= ID_priv_o;
+            ID_IF_exception_occur_o <= 0;
+            ID_IF_exception_code_o <= 0;
         end
         else begin
             ID_pc_o <= IF_pc_i;

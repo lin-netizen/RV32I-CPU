@@ -9,7 +9,7 @@ loop:
 
 next:   
     # store result
-    lui t0, 0x80000  # base ram address
+    lui t0, 0x80400  # base ram address
     sw t2, 0x100(t0)
 
     # CSR寄存器测试开始
@@ -56,7 +56,7 @@ next:
     csrr s9, mip  # MIP
 
     # 将CSR读取结果存储到内存
-    lui t0, 0x80000
+    lui t0, 0x80400
     sw s3, 0x104(t0)  # 存储MSTATUS
     sw s4, 0x108(t0)  # 存储MIE
     sw s5, 0x10C(t0)  # 存储MTVEC
