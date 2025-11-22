@@ -1,6 +1,7 @@
 `include "./include/instr_addr_def.svh"
 `include "./include/bitwidth_def.svh"
-
+`include "./include/exception_code.svh"
+`include "./include/csr_index.svh"
 module ID_BRANCH_PC(
     // from IF_ID_REG
     input wire [`ADDR_WIDTH-1:0] pc_i,
@@ -13,9 +14,27 @@ module ID_BRANCH_PC(
 
     // to IF_MUX_PC
     output logic [`ADDR_WIDTH-1:0] pc_from_branch_o,
-    output logic need_branch_o // also to CONTROLLER
+    output logic need_branch_o, // also to CONTROLLER
+    // EXCEPTION
+    input wire[1:0]ID_priv,
+    input wire ID_decoder_exception_occur_i,
+    input wire [`XLEN-1:0]ID_decoder_exception_code_i,
+    output logic ID_branch_exception_occur_o,
+    output logic[`XLEN-1:0] ID_branch_exception_code_o,
+    input wire interrupt_enable_i
 );
-
+    logic inst_acc_fault_u,inst_addr_misalign;
+    //TODO: page implemented
+    logic inst_page_fault; 
+    assign inst_page_fault = 0;
+    
+    assign inst_acc_fault = ~((ID_priv==`PRIV_U)&&(pc_from_branch_o>=`USER_SPACE_START)&&(pc_from_branch_o<=`USER_SPACE_END));
+    assign inst_addr_misalign = (pc_from_branch_o[1:0]!=2'b00);    
+    assign ID_branch_exception_occur_o = (interrupt_enable_i && (ID_decoder_exception_occur_i || inst_acc_fault || inst_addr_misalign || inst_page_fault));
+    assign ID_branch_exception_code_o = ID_decoder_exception_occur_i ? ID_decoder_exception_code_i :
+                                        inst_acc_fault ? `E_INST_ACC_FAULT :
+                                        inst_addr_misalign ? `E_INST_ADDR_MISALIGN :
+                                        inst_page_fault ? `E_INST_PAGE_FAULT : 0;
     always_comb begin
         pc_from_branch_o = pc_i + 4;
         need_branch_o = 0;
