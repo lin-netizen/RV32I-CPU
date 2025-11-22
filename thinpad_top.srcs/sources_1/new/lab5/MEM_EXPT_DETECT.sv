@@ -35,7 +35,8 @@ module MEM_EXPT_DETECT(
     input logic[`XLEN-1:0] MEM_EXE_exception_code_i,
 
     output logic MEM_exception_occur_o,
-    output logic[`XLEN-1:0] MEM_exception_code_o
+    output logic[`XLEN-1:0] MEM_exception_code_o,
+    input logic interrupt_enable_i
     );
     logic load_addr_misalign_error;
     logic store_addr_misalign_error;
@@ -63,13 +64,14 @@ module MEM_EXPT_DETECT(
             ((alu_result_i < `USER_DATA_START && 
             alu_result_i!=32'h10000000) || alu_result_i > `USER_DATA_END);
 
-    assign MEM_exception_occur_o = MEM_EXE_exception_occur_i ||
-                                load_addr_misalign_error ||
-                                store_addr_misalign_error ||
-                                load_access_fault_error ||
-                                store_access_fault_error ||
-                                load_page_fault_error ||
-                                store_page_fault_error;
+    assign MEM_exception_occur_o = interrupt_enable_i & (
+                                MEM_EXE_exception_occur_i |
+                                load_addr_misalign_error |
+                                store_addr_misalign_error |
+                                load_access_fault_error |
+                                store_access_fault_error |
+                                load_page_fault_error |
+                                store_page_fault_error);
     always_comb begin
         if(MEM_EXE_exception_occur_i)begin
             MEM_exception_code_o = MEM_EXE_exception_code_i;

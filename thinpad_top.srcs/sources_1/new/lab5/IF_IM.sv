@@ -28,6 +28,7 @@ module IF_IM(
 
     // exception detection
     input wire[1:0]cur_priv_i,
+    input wire interrupt_enable_i,
     output logic[1:0] IF_priv_o,
     output logic IF_exception_occur_o,
     output logic[`XLEN-1:0] IF_exception_code_o
@@ -86,7 +87,7 @@ module IF_IM(
     
     assign inst_acc_fault = ~((cur_priv_i==`PRIV_U)&&(fetch_addr_i>=`USER_SPACE_START)&&(fetch_addr_i<=`USER_SPACE_END));
     assign inst_addr_misalign = (fetch_addr_i[1:0]!=2'b00);    
-    assign IF_exception_occur_o = inst_acc_fault | inst_addr_misalign | inst_page_fault;
+    assign IF_exception_occur_o = interrupt_enable_i & (inst_acc_fault | inst_addr_misalign | inst_page_fault);
     // output logic
     always_ff @(posedge clk_i) begin
         if (rst_i) begin

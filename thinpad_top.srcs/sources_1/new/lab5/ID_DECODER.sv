@@ -43,7 +43,8 @@ module ID_DECODER(
     input wire ID_IF_exception_occur_i,
     input wire [`XLEN-1:0]ID_IF_exception_code_i,
     output logic ID_exception_occur_o,
-    output logic[`XLEN-1:0] ID_exception_code_o
+    output logic[`XLEN-1:0] ID_exception_code_o,
+    input wire interrupt_enable_i
 );
 
     logic [6:0] opcode;
@@ -94,7 +95,7 @@ module ID_DECODER(
     
     assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)); // CSR instructions in user mode
 
-    assign tmp_exception_occur = illegal_inst_type || func3_error || funct7_error || priv_error;
+    assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | funct7_error | priv_error);
     
     always_comb begin
         if(tmp_exception_occur)begin

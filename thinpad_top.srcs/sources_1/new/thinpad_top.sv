@@ -126,7 +126,24 @@ module thinpad_top (
   logic bubble_mem_wb;
 
   logic [1:0] current_priv;
-  assign current_priv = `PRIV_M; //DEBUG: always run in M mode
+  // exception
+  logic [11:0] MEM_csr_addr;
+  logic [1:0] MEM_priv;
+  logic MEM_exception_occur;
+  logic MEM_EXE_exception_occur;
+  logic [`XLEN-1:0] MEM_EXE_exception_code;
+  logic[`XLEN-1:0] MEM_exception_code;
+  logic[`XLEN-1:0] mtvec;
+  logic[`XLEN-1:0] mie;
+  logic[`XLEN-1:0] mstatus;
+  logic[`XLEN-1:0] mip;
+  logic[`XLEN-1:0] mscratch;
+  logic[`XLEN-1:0] mcause;
+  logic[`XLEN-1:0] mepc;
+  logic interrupt_enabled;
+  logic[`ADDR_WIDTH-1:0] exception_handler_pc;
+  assign interrupt_enabled = mstatus[`MSTATUS_MIE];
+  // assign current_priv = `PRIV_M; //DEBUG: always run in M mode
   // IF stage signals
 
   logic [`ADDR_WIDTH-1:0] IF_pc;
@@ -153,7 +170,9 @@ module thinpad_top (
       .pc_i(IF_pc),
       .pc_from_branch_i(pc_from_ID_branch),
       .need_branch_i(need_branch),
-      .pc_from_mux_o(IF_pc_from_mux)
+      .pc_from_mux_o(IF_pc_from_mux),
+      .mem_exception_occur_i(MEM_exception_occur),
+      .mem_exception_handler_pc_i(exception_handler_pc)
   );
 
   IF_PC mod_IF_PC (
@@ -193,7 +212,8 @@ module thinpad_top (
       .cur_priv_i(current_priv),
       .IF_priv_o(IF_priv),
       .IF_exception_occur_o(IF_exception_occur),
-      .IF_exception_code_o(IF_exception_code)
+      .IF_exception_code_o(IF_exception_code),
+      .interrupt_enable_i(interrupt_enabled)
   );
 
     // IF_ID signals
@@ -448,17 +468,9 @@ module thinpad_top (
   // to WB stage
   logic MEM_rf_wen;
   logic [`REG_WIDTH-1:0] MEM_rf_waddr;
-
-    // exception
-  logic [11:0] MEM_csr_addr;
-  logic [1:0] MEM_priv;
-  logic MEM_exception_occur;
-  logic MEM_EXE_exception_occur;
-  logic [`XLEN-1:0] MEM_EXE_exception_code;
-  logic[`XLEN-1:0] MEM_exception_code;
   
   // DEBUG
-  assign MEM_exception_code = 32'b0;
+  // assign MEM_exception_code = 32'b0;
   
   EXE_MEM_REG mod_EXE_MEM_REG (
       .clk_i(sys_clk),
@@ -569,6 +581,7 @@ module thinpad_top (
     .MEM_instr_i(MEM_instr),
     .MEM_alu_result_i(MEM_alu_result),
     .MEM_priv_i(current_priv),
+    .MEM_priv_o(MEM_priv),
     .MEM_csr_addr_i(MEM_csr_addr),
     .MEM_rf_wdata_o(MEM_CSR_rf_wdata),
 
@@ -576,13 +589,15 @@ module thinpad_top (
     .exception_code_i(MEM_exception_code),
     .exception_pc_i(MEM_pc),
 
-    .CSR_mtvec_o(WB_mtvec),
-    .CSR_mscratch_o(WB_mscratch),
-    .CSR_mepc_o(WB_mepc),
-    .CSR_mcause_o(WB_mcause),
-    .CSR_mstatus_o(WB_mstatus),
-    .CSR_mip_o(WB_mip),
-    .CSR_mie_o(WB_mie)
+    .CSR_mtvec_o(mtvec),
+    .CSR_mscratch_o(mscratch),
+    .CSR_mepc_o(mepc),
+    .CSR_mcause_o(mcause),
+    .CSR_mstatus_o(mstatus),
+    .CSR_mip_o(mip),
+    .CSR_mie_o(mie),
+
+    .exception_handler_pc_o(exception_handler_pc)
   );
   MEM_MUX_WB mod_MEM_MUX_WB (
       .pc_i(MEM_pc),
@@ -596,16 +611,6 @@ module thinpad_top (
   logic [`DATA_WIDTH-1:0] WB_pc;
   logic [`INSTR_TYPE_WIDTH-1:0]  WB_instr_type; //debug
   logic [`DATA_WIDTH-1:0] WB_instr; //debug
-
-  // priv
-  logic WB_exception_occur;
-    logic[`XLEN-1:0] WB_mtvec;
-    logic[`XLEN-1:0] WB_mie;
-    logic[`XLEN-1:0] WB_mstatus;
-    logic[`XLEN-1:0] WB_mip;
-    logic[`XLEN-1:0] WB_mscratch;
-    logic[`XLEN-1:0] WB_mcause;
-    logic[`XLEN-1:0] WB_mepc;
   MEM_WB_REG mod_MEM_WB_REG (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -658,7 +663,9 @@ module thinpad_top (
 
       .ID_need_branch_i(need_branch),
 
-      .IF_im_ack_i(IF_im_ack)
+      .IF_im_ack_i(IF_im_ack),
+      .MEM_exception_occur_i(MEM_exception_occur),
+      .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur)
   );
 
   // arbiter output signals

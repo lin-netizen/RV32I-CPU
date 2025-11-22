@@ -35,7 +35,10 @@ module PIPELINE_CTRL(
     input logic ID_need_branch_i,
     
     // im_hazard signals
-    input logic IF_im_ack_i
+    input logic IF_im_ack_i,
+    // Exception signals
+    input logic MEM_exception_occur_i,
+    input logic MEM_EXE_exception_occur_i
 );
     logic dm_hazard;
     logic data_hazard, hazard_exe_id, hazard_mem_id, hazard_wb_id;
@@ -118,6 +121,28 @@ module PIPELINE_CTRL(
             bubble_id_exe_o  = 0;
             bubble_exe_mem_o = 0;
             bubble_mem_wb_o   = 0;
+        end else if(MEM_EXE_exception_occur_i && !MEM_exception_occur_i) begin
+            stall_pc_o       = 0;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 0;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 1;
+            bubble_mem_wb_o   = 0;
+        end else if (!MEM_EXE_exception_occur_i && MEM_exception_occur_i) begin
+            stall_pc_o       = 0;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 0;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 1;
+            bubble_mem_wb_o   = 1;
         end else begin
             stall_pc_o       = 0;
             stall_im_o       = 0;

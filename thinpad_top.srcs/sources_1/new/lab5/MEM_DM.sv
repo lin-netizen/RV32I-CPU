@@ -24,14 +24,17 @@ module MEM_DM(
     input logic [`DATA_WIDTH-1:0] mem_wdata_i,
 
     output logic [`DATA_WIDTH-1:0] mem_rdata_o,
-    output logic mem_ack_o
+    output logic mem_ack_o,
+
+    input logic exception_occur_i
 );
 
     typedef enum logic [4:0] {
         ST_IDLE,
         ST_READ_ACTION,
         ST_WRITE_ACTION,
-        ST_DONE
+        ST_DONE,
+        ST_EXCEPTION_OCCUR
     } state_t;
 
     state_t state, next_state;
@@ -50,11 +53,15 @@ module MEM_DM(
         next_state = state; // default stay
         case(state)
             ST_IDLE: begin
-                if (mem_ren_i) begin
-                    next_state = ST_READ_ACTION;
-                end else if (mem_wen_i) begin
-                    next_state = ST_WRITE_ACTION;
-                end else begin
+                if(exception_occur_i) begin
+                    next_state = ST_EXCEPTION_OCCUR;
+                end else begin 
+                    if (mem_ren_i) begin
+                        next_state = ST_READ_ACTION;
+                    end else if (mem_wen_i) begin
+                        next_state = ST_WRITE_ACTION;
+                    end else begin
+                    end
                 end
             end
             ST_READ_ACTION: begin
@@ -68,6 +75,9 @@ module MEM_DM(
                 end
             end
             ST_DONE: begin
+                next_state = ST_IDLE;
+            end
+            ST_EXCEPTION_OCCUR: begin
                 next_state = ST_IDLE;
             end
             default: begin
@@ -188,7 +198,9 @@ module MEM_DM(
                     end else begin
                     end
                 end
-
+                ST_EXCEPTION_OCCUR: begin
+                    mem_ack_o <= 1'b1;
+                end
                 ST_DONE: begin
                     mem_ack_o <= 1'b0;
                 end
