@@ -217,7 +217,7 @@ handle_ecall:
     # 处理环境调用：死循环
     addi t0,t0,4
     j handle_ecall
-
+    
 unknown_exception:
     # 未知异常，死循环
     j unknown_exception
