@@ -84,9 +84,10 @@ module ID_DECODER(
                          (opcode==7'b0000011 && (funct3!=3'b000 && funct3 !=3'b010))||
                          (opcode==7'b0010011 && (funct3!=3'b000 && funct3!= 3'b001 && funct3 !=3'b111 && funct3 !=3'b110 && funct3 !=3'b001 && funct3 !=3'b101))||
                          (opcode==7'b1110011 && (funct3!=3'b000 && funct3 !=3'b001 && funct3 !=3'b010 && funct3 !=3'b011))||
-                         (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100));  
+                         (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100 && funct3!=3'b011));  
 
     assign func7_error = (opcode==7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
+                          (opcode==7'b0110011 && funct3==3'b011 && (funct7 != 7'b0000000)) || //STLU
                           (opcode==7'b0110011 && funct3==3'b000 && funct7 != 7'b0000000)|| //ADD
                           (opcode==7'b0110011 && funct3==3'b111 && funct7 != 7'b0000000)|| //AND
                           (opcode==7'b0110011 && funct3==3'b001 && funct7 != 7'b0100100)|| //SBCLR
@@ -596,6 +597,29 @@ module ID_DECODER(
                                 instr_type_o = `SBCLR;
                                 imm_o = 0; // not used
                                 alu_op_o = `ALU_OP_SBCLR;
+
+                                ID_mem_ren_o = 0;
+                                ID_mem_wen_o = 0;
+                                ID_mem_signext_o = 0;
+                                ID_mem_width_o = 0;
+                                ID_mem_mux_o = `ALU_RESULT;
+
+                                ID_rf_wen_o = 1;
+                                ID_rf_waddr_o = rd;
+                            end else begin
+                            end
+                        end
+                        // SLTU
+                        3'b011:begin
+                            if (funct7 == 7'b0000000) begin
+                                rf_addr_a_o = rs1;
+                                rf_addr_b_o = rs2;
+                                use_rs1_o = 1;
+                                use_rs2_o = 1;
+
+                                instr_type_o = `SLTU;
+                                imm_o = 0; // not used
+                                alu_op_o = `ALU_OP_SLTU;
 
                                 ID_mem_ren_o = 0;
                                 ID_mem_wen_o = 0;

@@ -48,6 +48,7 @@
 `define ALU_OP_XNOR 8
 `define ALU_OP_CTZ 9
 `define ALU_OP_SBCLR 10
+`define ALU_OP_SLTU 11
 
 // MEM MUX CHOICES
 `define ALU_RESULT 1

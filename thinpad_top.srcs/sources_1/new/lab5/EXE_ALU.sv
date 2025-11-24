@@ -52,6 +52,9 @@ module EXE_ALU(
             `ALU_OP_SBCLR: begin
                 alu_result = alu_op_a_i & ~(1'b1 << alu_op_b_i[4:0]);
             end
+            `ALU_OP_SLTU: begin
+                alu_result = ($unsigned(alu_op_a_i) < $unsigned(alu_op_b_i)) ? 1 : 0;
+            end
             default: begin
                 alu_result = 0;
             end

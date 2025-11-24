@@ -76,7 +76,7 @@ normal_instructions:
     and a4, a0, a1
     or a5, a0, a1
     xor a6, a0, a1
-    
+    sltu a7, a0, a1
     # 测试条件分支
     beq a0, a0, branch_test
     nop
