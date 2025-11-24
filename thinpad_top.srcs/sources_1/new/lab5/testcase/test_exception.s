@@ -28,11 +28,11 @@ test_illegal_inst:
     .word 0x00000000       # 明确的非法指令
     nop                    # 如果异常处理正确，这不会执行
 
-# .align 2
-# test_breakpoint:
-#     # Test 4: Breakpoint (3)
-#     ebreak                 # 断点异常
-#     nop                    # 断点后的指令
+.align 2
+test_breakpoint:
+    # Test 4: Breakpoint (3)
+    ebreak                 # 断点异常
+    nop                    # 断点后的指令
 
 .align 2
 test_load_misaligned:
@@ -159,10 +159,9 @@ exception_handler:
     
     li t0, 7               # E_STORE_ACC_FAULT
     beq a0, t0, handle_store_acc_fault
-    
-    li t0, 8
-    beq a0, t0, handle_ecall
 
+    li t0, 8
+    beq a0, t0, handle_ecall    
     # 未知异常，进入死循环
     j unknown_exception
 
@@ -216,6 +215,7 @@ handle_store_acc_fault:
 
 handle_ecall:
     # 处理环境调用：死循环
+    addi t0,t0,4
     j handle_ecall
 
 unknown_exception:
