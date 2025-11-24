@@ -160,6 +160,9 @@ exception_handler:
     li t0, 7               # E_STORE_ACC_FAULT
     beq a0, t0, handle_store_acc_fault
     
+    li t0, 8
+    beq a0, t0, handle_ecall
+
     # 未知异常，进入死循环
     j unknown_exception
 
@@ -210,6 +213,10 @@ handle_store_acc_fault:
     addi a1, a1, 4         # 跳过导致异常的存储指令
     csrw mepc, a1
     j exception_return
+
+handle_ecall:
+    # 处理环境调用：死循环
+    j handle_ecall
 
 unknown_exception:
     # 未知异常，死循环

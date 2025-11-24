@@ -552,6 +552,7 @@ module thinpad_top (
     .mem_wen_i(MEM_mem_wen),
     .mem_ren_i(MEM_mem_ren),
     .mem_width_i(MEM_mem_width),
+    .MEM_instr_type_i(MEM_instr_type),
 
     .MEM_priv_i(MEM_priv),
     .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur),

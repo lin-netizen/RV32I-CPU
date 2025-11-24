@@ -366,7 +366,7 @@ module MEM_CSR(
             end else begin
                 //接到异常信号，修改寄存器的值做出对应的行动
                 MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
-                CSR_mepc <= exception_pc_i;
+                CSR_mepc <= (MEM_instr_type_i==`ECALL)?exception_pc_i+4:exception_pc_i; //对于ECALL指令，epc指向下一条指令
                 CSR_mcause <= {1'b0,exception_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
                 CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
 

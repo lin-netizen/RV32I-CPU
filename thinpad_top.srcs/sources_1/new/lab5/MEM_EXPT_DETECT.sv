@@ -29,7 +29,8 @@ module MEM_EXPT_DETECT(
     input logic mem_wen_i,
     input logic mem_ren_i,
     input logic [2:0] mem_width_i, // for L-type and S-type
-    
+    input logic [`INSTR_TYPE_WIDTH-1:0] MEM_instr_type_i,
+
     input logic [1:0] MEM_priv_i,
     input logic MEM_EXE_exception_occur_i,
     input logic[`XLEN-1:0] MEM_EXE_exception_code_i,
@@ -42,11 +43,13 @@ module MEM_EXPT_DETECT(
     logic store_addr_misalign_error;
     logic load_access_fault_error;
     logic store_access_fault_error;
+    logic ecall_exception;
     //TODO: implement page fault error detection
     logic load_page_fault_error;
     logic store_page_fault_error;
     assign load_page_fault_error = 0;
     assign store_page_fault_error = 0;
+    assign ecall_exception = MEM_instr_type_i==`ECALL;
 
     assign load_addr_misalign_error = mem_ren_i && 
            ((mem_width_i == 3'b010 && alu_result_i[0] != 1'b0) || // halfword
@@ -71,10 +74,14 @@ module MEM_EXPT_DETECT(
                                 load_access_fault_error ||
                                 store_access_fault_error ||
                                 load_page_fault_error ||
-                                store_page_fault_error);
+                                store_page_fault_error ||
+                                ecall_exception);
     always_comb begin
         if(MEM_EXE_exception_occur_i)begin
             MEM_exception_code_o = MEM_EXE_exception_code_i;
+        end
+        else if(ecall_exception) begin
+            MEM_exception_code_o = `E_ENV_CALL_U;
         end
         else begin
             // 每次只确定一个异常,access fault > misalign
