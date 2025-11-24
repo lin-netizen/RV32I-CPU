@@ -31,7 +31,7 @@ module MEM_CSR(
     input wire [`DATA_WIDTH-1:0] MEM_alu_result_i,
     input wire [11:0]MEM_csr_addr_i,
     //特权级信息
-    inout wire[1:0] MEM_priv_i,
+    output reg[1:0] MEM_priv_o,
     output reg[`DATA_WIDTH-1:0] MEM_rf_wdata_o,
     // 来自控制器的异常处理信息
     input wire exception_handle_i,
@@ -47,7 +47,10 @@ module MEM_CSR(
     output reg [`XLEN-1:0] CSR_mip_o,
 
     //异常处理程序
-    output reg [`XLEN-1:0] exception_handler_pc_o
+    output reg [`XLEN-1:0] exception_handler_pc_o,
+
+    // mret信号
+    output reg mret_signal_o
     );
 
     logic[`XLEN-1:0] csr_data_w;
@@ -71,11 +74,6 @@ module MEM_CSR(
     
     logic [`XLEN-1:0] PMP_cfg0;
     logic [`XLEN-1:0] PMP_addr0;
-
-    // 三态门
-    reg priv_write_enable;
-    reg [1:0]priv_write_value;
-    assign MEM_priv_i = priv_write_enable ? priv_write_value : 2'bzz;
 
     assign csr_data_w = MEM_alu_result_i;
     assign mpp_reg = (csr_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M; 
@@ -203,6 +201,10 @@ module MEM_CSR(
                 MEM_rf_wdata_o = MEM_alu_result_i;
             end
         endcase
+
+        exception_handler_pc_o =(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
+                                                          CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
+        mret_signal_o = MEM_instr_type_i==`MRET;
     end
 
     always_ff @( posedge clk ) begin : CSR_WRITE
@@ -212,49 +214,30 @@ module MEM_CSR(
             CSR_msratch <= 0; 
             CSR_mepc <= 0;
             CSR_mcause <= 0;
-            CSR_mstatus <= 0; //默认MPP为00,因为监控程序初始化时为M态
+            // CSR_mstatus <= 0; //默认MPP为00,因为监控程序初始化时为M态
+            //debug 直接测试用户程序
+            CSR_mstatus <= 32'h00000088; // MPIE/MIE= 1
+            MEM_priv_o <= `PRIV_M; 
 
             CSR_mie <= 0;
             CSR_mip <= 0;
 
-            exception_handler_pc_o<=0;
         end else begin
             if(! exception_handle_i) begin
-                priv_write_enable <= 0;
                 case(MEM_instr_type_i)
                     `CSRRW: begin
                         case(MEM_instr_i[31:20])
                             `MTVEC:begin
-                                CSR_mtvec <= {csr_data_w[31:2]&`MTVEC_BASE_MASK,mtvec_mode};
+                                CSR_mtvec <= {csr_data_w[31:2],mtvec_mode};
                             end
                             `MSCRATCH:begin
                                 CSR_msratch <= csr_data_w;
                             end
                             `MEPC:begin
-                                // CSR_mepc <= csr_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mepc <= csr_data_w;
                             end
                             `MCAUSE:begin
-                                // CSR_mcause <= csr_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mcause <= csr_data_w;
                             end
                             `MSTATUS:begin
                                 //基本的WARL修正
@@ -265,17 +248,15 @@ module MEM_CSR(
                                 CSR_mie <= csr_data_w & `MIE_MASK;
                             end
                             `MIP:begin
-                                // CSR_mip <= csr_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mip <= csr_data_w;
+                                // if(CSR_mstatus[`MSTATUS_MIE]) begin
+                                //     MEM_priv_o <= `PRIV_M;
+                                //     CSR_mepc<=exception_pc_i;
+                                //     CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
+                                //     CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+                                //     CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                                //     CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o;
+                                // end
                             end
                             `PMP_CFG0:begin
                                 PMP_cfg0 <= csr_data_w;
@@ -290,37 +271,16 @@ module MEM_CSR(
                     `CSRRS: begin
                         case(MEM_instr_i[31:20])
                             `MTVEC:begin
-                                CSR_mtvec <= {csrrs_data_w[31:2]&`MTVEC_BASE_MASK,mtvec_mode};
+                                CSR_mtvec <= {csrrs_data_w[31:2],mtvec_mode};
                             end
                             `MSCRATCH:begin 
                                 CSR_msratch <=csrrs_data_w;
                             end
                             `MEPC:begin
-                                // CSR_mepc <= csrrs_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mepc <= csrrs_data_w;
                             end
                             `MCAUSE:begin
-                                // CSR_mcause <= csrrs_data_w;
-                                // TODO:mcause寄存器的写入只能通过异常触发，若使用指令写入则需抛出异常
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mcause <= csrrs_data_w;
                             end
                             `MSTATUS:begin
                                 CSR_mstatus <= {csrrs_data_w[31:13],mpp_reg,csrrs_data_w[10:8],mpie_reg,csrrs_data_w[6:0]};
@@ -329,17 +289,15 @@ module MEM_CSR(
                                 CSR_mie <= csrrs_data_w & `MIE_MASK;
                             end
                             `MIP:begin
-                                // CSR_mip <= csrrs_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mip <= csrrs_data_w;
+                                // if(CSR_mstatus[`MSTATUS_MIE]) begin
+                                //     MEM_priv_o <= `PRIV_M;
+                                //     CSR_mepc<=exception_pc_i;
+                                //     CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
+                                //     CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+                                //     CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                                //     CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o;
+                                // end
                             end
                             `PMP_CFG0:begin
                                 PMP_cfg0 <= csrrs_data_w;
@@ -354,37 +312,16 @@ module MEM_CSR(
                     `CSRRC: begin
                         case(MEM_instr_i[31:20])
                             `MTVEC:begin
-                                CSR_mtvec <= {csrrc_data_w[31:2]&`MTVEC_BASE_MASK,mtvec_mode};
+                                CSR_mtvec <= {csrrc_data_w[31:2],mtvec_mode};
                             end
                             `MSCRATCH:begin 
                                 CSR_msratch <= csrrc_data_w;
                             end
                             `MEPC:begin
-                                // CSR_mepc <=csrrc_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<= exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mepc <=csrrc_data_w;
                             end
                             `MCAUSE:begin
-                                // CSR_mcause <= csrrc_data_w;
-                                // TODO:mcause寄存器的写入只能通过异常触发，若使用指令写入则需抛出异常
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
-                                    
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                CSR_mcause <= csrrc_data_w;
                             end
                             `MSTATUS:begin
                                 CSR_mstatus <= {csrrc_data_w[31:13],mpp_reg,csrrc_data_w[10:8],mpie_reg,csrrc_data_w[6:0]};
@@ -393,17 +330,18 @@ module MEM_CSR(
                                 CSR_mie <= csrrc_data_w & `MIE_MASK;
                             end
                             `MIP:begin
-                                // CSR_mip <= csrrc_data_w;
-                                if(CSR_mstatus[`MSTATUS_MIE]) begin
-                                    CSR_mepc<=exception_pc_i;
-                                    CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
-                                    CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                                    CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                                    CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
+                                CSR_mip <= csrrc_data_w;
+                                // if(CSR_mstatus[`MSTATUS_MIE]) begin
+                                //     MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
+                                //     CSR_mepc<=exception_pc_i;
+                                //     CSR_mcause <= 32'h00000002; // E_INST_ILLEGAL
+                                //     CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+                                //     CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                                //     CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o;
                                     
-                                    exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                                CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
-                                end
+                                //     exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
+                                //                                                 CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2;
+                                // end
                             end
                             `PMP_CFG0:begin
                                 PMP_cfg0 <= csrrc_data_w;
@@ -415,22 +353,26 @@ module MEM_CSR(
                             end
                         endcase
                     end
+                    `MRET: begin
+                        //恢复特权级
+                        CSR_mstatus[`MSTATUS_MIE] <= CSR_mstatus[`MSTATUS_MPIE];
+                        CSR_mstatus[`MSTATUS_MPIE] <= 1'b1;
+                        CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= `PRIV_U; //恢复后设置为用户态
+                        MEM_priv_o <= CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L];
+                    end
                     default: begin
                     end
                 endcase
             end else begin
-                priv_write_enable <=1;
-                priv_write_value <= `PRIV_M;
                 //接到异常信号，修改寄存器的值做出对应的行动
+                MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
                 CSR_mepc <= exception_pc_i;
                 CSR_mcause <= {1'b0,exception_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
                 CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
-                
+
                 CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_i;
+                CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o;
                 
-                exception_handler_pc_o <=(CSR_mtvec[1:0]==`MTVEC_MODE_DIRECT)? CSR_mtvec[`XLEN-1:2]<<2 :
-                                                                               CSR_mtvec[`XLEN-1:2]<<2 + exception_code_i[`XLEN-2:0]<<2; //根据mtvec的base字段设置异常处理程序入口地址
             end
         end
     end

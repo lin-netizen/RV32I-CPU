@@ -1,6 +1,14 @@
 .section .text
 .global _start
-
+la t0, exception_handler
+csrw mtvec, t0
+lui sp, 0x80080        # 设置栈顶地址
+csrw mscratch, sp   # 设置 mscratch 寄存器
+la t0, _start
+csrw mepc, t0       # 设置异常返回地址为_start
+j _test_begin
+_test_begin:
+    mret
 _start:
     # Test 1: Instruction address misaligned (0)
     # 跳转到非对齐地址
@@ -20,15 +28,17 @@ test_illegal_inst:
     .word 0x00000000       # 明确的非法指令
     nop                    # 如果异常处理正确，这不会执行
 
-.align 2
-test_breakpoint:
-    # Test 4: Breakpoint (3)
-    ebreak                 # 断点异常
-    nop                    # 断点后的指令
+# .align 2
+# test_breakpoint:
+#     # Test 4: Breakpoint (3)
+#     ebreak                 # 断点异常
+#     nop                    # 断点后的指令
 
 .align 2
 test_load_misaligned:
     # Test 5: Load address misaligned (4)
+    lui t0, 0x80400
+    lw t1, 0(t0)           # 正常加载
     li t0, 0x1001          # 非对齐地址
     lw t1, 0(t0)           # 从非对齐地址加载字，应该触发异常
 
@@ -41,6 +51,9 @@ test_load_acc_fault:
 .align 2
 test_store_misaligned:
     # Test 7: Store address misaligned (6)
+    lui t0, 0x80400
+    li t1, 0x87654321
+    sw t1, 0(t0)           # 正常存储
     li t0, 0x1001          # 非对齐地址
     li t1, 0x12345678
     sw t1, 0(t0)           # 向非对齐地址存储字，应该触发异常

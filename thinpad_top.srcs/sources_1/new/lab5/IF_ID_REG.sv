@@ -26,7 +26,10 @@ module IF_ID_REG(
 
     output logic[1:0] ID_priv_o,
     output logic ID_IF_exception_occur_o,
-    output logic[`XLEN-1:0] ID_IF_exception_code_o
+    output logic[`XLEN-1:0] ID_IF_exception_code_o,
+    
+    input logic IF_interrupt_enable_i,
+    output logic ID_interrupt_enable_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -36,6 +39,7 @@ module IF_ID_REG(
             ID_priv_o <= `PRIV_M;
             ID_IF_exception_occur_o <= 0;
             ID_IF_exception_code_o <= 0;
+            ID_interrupt_enable_o <= 1;
         end
         else if (stall_if_id_i) begin
         end
@@ -45,6 +49,7 @@ module IF_ID_REG(
             ID_priv_o <= ID_priv_o;
             ID_IF_exception_occur_o <= 0;
             ID_IF_exception_code_o <= 0;
+            ID_interrupt_enable_o <= 1;
         end
         else begin
             ID_pc_o <= IF_pc_i;
@@ -53,6 +58,7 @@ module IF_ID_REG(
             ID_priv_o <= IF_priv_i;
             ID_IF_exception_occur_o <= IF_exception_occur_i;
             ID_IF_exception_code_o <= IF_exception_code_i;
+            ID_interrupt_enable_o <= IF_interrupt_enable_i;
         end
     end
 

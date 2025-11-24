@@ -64,13 +64,13 @@ module MEM_EXPT_DETECT(
             ((alu_result_i < `USER_DATA_START && 
             alu_result_i!=32'h10000000) || alu_result_i > `USER_DATA_END);
 
-    assign MEM_exception_occur_o = interrupt_enable_i & (
-                                MEM_EXE_exception_occur_i |
-                                load_addr_misalign_error |
-                                store_addr_misalign_error |
-                                load_access_fault_error |
-                                store_access_fault_error |
-                                load_page_fault_error |
+    assign MEM_exception_occur_o = interrupt_enable_i && (
+                                MEM_EXE_exception_occur_i ||
+                                load_addr_misalign_error ||
+                                store_addr_misalign_error ||
+                                load_access_fault_error ||
+                                store_access_fault_error ||
+                                load_page_fault_error ||
                                 store_page_fault_error);
     always_comb begin
         if(MEM_EXE_exception_occur_i)begin

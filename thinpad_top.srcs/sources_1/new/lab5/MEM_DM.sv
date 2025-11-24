@@ -26,7 +26,8 @@ module MEM_DM(
     output logic [`DATA_WIDTH-1:0] mem_rdata_o,
     output logic mem_ack_o,
 
-    input logic exception_occur_i
+    input logic exception_occur_i,
+    input logic IF_im_ack_i
 );
 
     typedef enum logic [4:0] {
@@ -53,15 +54,19 @@ module MEM_DM(
         next_state = state; // default stay
         case(state)
             ST_IDLE: begin
-                if(exception_occur_i) begin
-                    next_state = ST_EXCEPTION_OCCUR;
-                end else begin 
-                    if (mem_ren_i) begin
-                        next_state = ST_READ_ACTION;
-                    end else if (mem_wen_i) begin
-                        next_state = ST_WRITE_ACTION;
+                if (mem_ren_i) begin
+                    if(exception_occur_i) begin
+                        next_state = ST_EXCEPTION_OCCUR;
                     end else begin
+                        next_state = ST_READ_ACTION;
                     end
+                end else if (mem_wen_i) begin
+                    if(exception_occur_i) begin
+                        next_state = ST_EXCEPTION_OCCUR;
+                    end else begin
+                        next_state = ST_WRITE_ACTION;
+                    end
+                end else begin
                 end
             end
             ST_READ_ACTION: begin
@@ -78,7 +83,9 @@ module MEM_DM(
                 next_state = ST_IDLE;
             end
             ST_EXCEPTION_OCCUR: begin
-                next_state = ST_IDLE;
+                if(IF_im_ack_i)begin
+                   next_state = ST_DONE;                
+                end
             end
             default: begin
             end
@@ -99,7 +106,7 @@ module MEM_DM(
         end else begin
             case(state) 
                 ST_IDLE: begin
-                    if(mem_ren_i) begin
+                    if(mem_ren_i && !exception_occur_i) begin
                         // read action
                         wbm_addr_dm_o <= alu_result_i;
                         wbm_we_dm_o <= 1'b0;
@@ -122,7 +129,7 @@ module MEM_DM(
                         endcase
                         wbm_cyc_dm_o <= 1'b1;
                         wbm_stb_dm_o <= 1'b1;
-                    end else if (mem_wen_i) begin
+                    end else if (mem_wen_i && !exception_occur_i) begin
                         // write action
                         wbm_addr_dm_o <= alu_result_i;
                         wbm_data_dm_o <= mem_wdata_i;
@@ -199,7 +206,9 @@ module MEM_DM(
                     end
                 end
                 ST_EXCEPTION_OCCUR: begin
+                    if(IF_im_ack_i)begin
                     mem_ack_o <= 1'b1;
+                    end
                 end
                 ST_DONE: begin
                     mem_ack_o <= 1'b0;

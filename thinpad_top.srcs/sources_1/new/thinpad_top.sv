@@ -141,7 +141,11 @@ module thinpad_top (
   logic[`XLEN-1:0] mcause;
   logic[`XLEN-1:0] mepc;
   logic interrupt_enabled;
+  logic ID_interrupt_enable;
+  logic EXE_interrupt_enable;
+  logic MEM_interrupt_enable;
   logic[`ADDR_WIDTH-1:0] exception_handler_pc;
+  logic mret_signal;
   assign interrupt_enabled = mstatus[`MSTATUS_MIE];
   // assign current_priv = `PRIV_M; //DEBUG: always run in M mode
   // IF stage signals
@@ -171,6 +175,8 @@ module thinpad_top (
       .pc_from_branch_i(pc_from_ID_branch),
       .need_branch_i(need_branch),
       .pc_from_mux_o(IF_pc_from_mux),
+      .mem_mret_signal_i(mret_signal),
+      .mepc_i(mepc),
       .mem_exception_occur_i(MEM_exception_occur),
       .mem_exception_handler_pc_i(exception_handler_pc)
   );
@@ -226,6 +232,9 @@ module thinpad_top (
     logic[1:0] ID_priv;
     logic[`XLEN-1:0] ID_exception_code;
 
+    logic ID_decode_exception_occur;
+    logic[`XLEN-1:0] ID_decode_exception_code;
+  
   IF_ID_REG mod_IF_ID_REG (
         .clk_i(sys_clk),
         .rst_i(sys_rst),
@@ -243,7 +252,9 @@ module thinpad_top (
         .IF_exception_code_i(IF_exception_code),
         .ID_IF_exception_occur_o(ID_IF_exception_occur),
         .ID_priv_o(ID_priv),
-        .ID_IF_exception_code_o(ID_IF_exception_code)
+        .ID_IF_exception_code_o(ID_IF_exception_code),
+        .IF_interrupt_enable_i(interrupt_enabled),
+        .ID_interrupt_enable_o(ID_interrupt_enable)
   );
 
   // ID stage signals
@@ -309,8 +320,9 @@ module thinpad_top (
       .ID_priv(ID_priv),
       .ID_IF_exception_occur_i(ID_IF_exception_occur),
       .ID_IF_exception_code_i(ID_IF_exception_code),
-      .ID_exception_occur_o(ID_exception_occur),
-      .ID_exception_code_o(ID_exception_code)
+      .ID_exception_occur_o(ID_decode_exception_occur),
+      .ID_exception_code_o(ID_decode_exception_code),
+      .interrupt_enable_i(ID_interrupt_enable)
   );
 
   ID_RF mod_ID_RF (
@@ -343,7 +355,14 @@ module thinpad_top (
       .rf_data_b_i(ID_rf_rdata_b),
 
       .pc_from_branch_o(pc_from_ID_branch),
-      .need_branch_o(need_branch)
+      .need_branch_o(need_branch),
+
+      .ID_decoder_exception_occur_i(ID_decode_exception_occur),
+      .ID_decoder_exception_code_i(ID_decode_exception_code),
+      .ID_priv(ID_priv),
+      .interrupt_enable_i(ID_interrupt_enable),
+      .ID_branch_exception_occur_o(ID_exception_occur),
+      .ID_branch_exception_code_o(ID_exception_code)
   );
 
   ID_MUX_OP_A mod_ID_MUX_OP_A (
@@ -439,7 +458,10 @@ module thinpad_top (
 
       .EXE_priv_o(EXE_priv),
       .EXE_exception_occur_o(EXE_exception_occur),
-      .EXE_exception_code_o(EXE_exception_code)
+      .EXE_exception_code_o(EXE_exception_code),
+
+      .ID_interrupt_enable_i(ID_interrupt_enable),
+      .EXE_interrupt_enable_o(EXE_interrupt_enable)
   );
 
   // EXE stage signals
@@ -455,6 +477,7 @@ module thinpad_top (
 
   // EXE_MEM_REG signals
   // to MEM stage
+    // priv
   logic [`ADDR_WIDTH-1:0] MEM_pc;
   logic [`DATA_WIDTH-1:0] MEM_alu_result; // used for MEM_DM query address
   logic MEM_mem_wen;
@@ -518,7 +541,10 @@ module thinpad_top (
 
       .MEM_priv_o(MEM_priv),
       .MEM_EXE_exception_occur_o(MEM_EXE_exception_occur),
-      .MEM_EXE_exception_code_o(MEM_EXE_exception_code)
+      .MEM_EXE_exception_code_o(MEM_EXE_exception_code),
+
+      .EXE_interrupt_enable_i(EXE_interrupt_enable),
+      .MEM_interrupt_enable_o(MEM_interrupt_enable)
   );
 
   MEM_EXPT_DETECT mod_MEM_EXCEPTION_DETECTOR(
@@ -532,7 +558,9 @@ module thinpad_top (
     .MEM_EXE_exception_code_i(MEM_EXE_exception_code),
 
     .MEM_exception_occur_o(MEM_exception_occur),
-    .MEM_exception_code_o(MEM_exception_code)
+    .MEM_exception_code_o(MEM_exception_code),
+
+    .interrupt_enable_i(MEM_interrupt_enable)
   );
   // MEM stage signals
   logic MEM_DM_ack;
@@ -571,7 +599,10 @@ module thinpad_top (
       .wbm_ack_dm_i(MEM_wbm_dm_ack),
 
       .mem_rdata_o(MEM_DM_rdata),
-      .mem_ack_o(MEM_DM_ack)
+      .mem_ack_o(MEM_DM_ack),
+
+      .exception_occur_i(MEM_exception_occur),
+      .IF_im_ack_i(IF_im_ack)
   );
     //VER2:CSR_INSTR
   MEM_CSR CSR_HANDLER(
@@ -580,9 +611,9 @@ module thinpad_top (
     .MEM_instr_type_i(MEM_instr_type),
     .MEM_instr_i(MEM_instr),
     .MEM_alu_result_i(MEM_alu_result),
-    .MEM_priv_i(current_priv),
-    .MEM_priv_o(MEM_priv),
     .MEM_csr_addr_i(MEM_csr_addr),
+
+    .MEM_priv_o(current_priv),
     .MEM_rf_wdata_o(MEM_CSR_rf_wdata),
 
     .exception_handle_i(MEM_exception_occur),
@@ -597,7 +628,9 @@ module thinpad_top (
     .CSR_mip_o(mip),
     .CSR_mie_o(mie),
 
-    .exception_handler_pc_o(exception_handler_pc)
+    .exception_handler_pc_o(exception_handler_pc),
+
+    .mret_signal_o(mret_signal)
   );
   MEM_MUX_WB mod_MEM_MUX_WB (
       .pc_i(MEM_pc),
@@ -664,8 +697,10 @@ module thinpad_top (
       .ID_need_branch_i(need_branch),
 
       .IF_im_ack_i(IF_im_ack),
+      .MEM_mret_i(mret_signal),
       .MEM_exception_occur_i(MEM_exception_occur),
-      .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur)
+      .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur),
+      .MEM_dm_ack_i(MEM_DM_ack)
   );
 
   // arbiter output signals

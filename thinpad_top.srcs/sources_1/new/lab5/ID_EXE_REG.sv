@@ -58,7 +58,10 @@ module ID_EXE_REG(
     input wire [`XLEN-1:0] ID_exception_code_i,
     output reg [1:0] EXE_priv_o,
     output reg EXE_exception_occur_o,
-    output reg [`XLEN-1:0] EXE_exception_code_o
+    output reg [`XLEN-1:0] EXE_exception_code_o,
+
+    input wire ID_interrupt_enable_i,
+    output reg EXE_interrupt_enable_o
 );
 
     always_ff @(posedge clk_i) begin
@@ -83,6 +86,8 @@ module ID_EXE_REG(
             EXE_priv_o <= `PRIV_M;
             EXE_exception_occur_o <= 1'b0;
             EXE_exception_code_o <= 0;
+
+            EXE_interrupt_enable_o <= 1;
         end
         else if (stall_id_exe_i) begin
         end
@@ -107,6 +112,12 @@ module ID_EXE_REG(
             EXE_priv_o <= EXE_priv_o;
             EXE_exception_occur_o <= 1'b0;
             EXE_exception_code_o <= 0;
+
+            EXE_instr_type_o <= `ADDI; //debug
+            EXE_instr_o <= 32'h00000013; //debug
+
+            EXE_interrupt_enable_o <= 1;
+
         end
         else begin
             alu_op_a_o <= alu_op_a_i;
@@ -131,6 +142,8 @@ module ID_EXE_REG(
             EXE_priv_o <= ID_priv_i;
             EXE_exception_occur_o <= ID_exception_occur_i;
             EXE_exception_code_o <= ID_exception_code_i;
+
+            EXE_interrupt_enable_o <= ID_interrupt_enable_i;
         end
     end
 

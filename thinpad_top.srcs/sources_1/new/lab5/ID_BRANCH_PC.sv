@@ -28,11 +28,11 @@ module ID_BRANCH_PC(
     logic inst_page_fault; 
     assign inst_page_fault = 0;
     
-    assign inst_acc_fault = ~((ID_priv==`PRIV_U)&&(pc_from_branch_o>=`USER_SPACE_START)&&(pc_from_branch_o<=`USER_SPACE_END));
+    assign inst_acc_fault_u = (ID_priv==`PRIV_U)&&((pc_from_branch_o<`USER_SPACE_START)||(pc_from_branch_o>`USER_SPACE_END));
     assign inst_addr_misalign = (pc_from_branch_o[1:0]!=2'b00);    
-    assign ID_branch_exception_occur_o = (interrupt_enable_i && (ID_decoder_exception_occur_i || inst_acc_fault || inst_addr_misalign || inst_page_fault));
+    assign ID_branch_exception_occur_o = (interrupt_enable_i && (ID_decoder_exception_occur_i || inst_acc_fault_u || inst_addr_misalign || inst_page_fault));
     assign ID_branch_exception_code_o = ID_decoder_exception_occur_i ? ID_decoder_exception_code_i :
-                                        inst_acc_fault ? `E_INST_ACC_FAULT :
+                                        inst_acc_fault_u ? `E_INST_ACC_FAULT :
                                         inst_addr_misalign ? `E_INST_ADDR_MISALIGN :
                                         inst_page_fault ? `E_INST_PAGE_FAULT : 0;
     always_comb begin

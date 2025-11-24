@@ -86,16 +86,17 @@ module ID_DECODER(
                          (opcode==7'b1110011 && (funct3!=3'b000 && funct3 !=3'b001 && funct3 !=3'b010 && funct3 !=3'b011))||
                          (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100));  
 
-    assign funct7_error = (opcode==7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
+    assign func7_error = (opcode==7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
                           (opcode==7'b0110011 && funct3==3'b000 && funct7 != 7'b0000000)|| //ADD
                           (opcode==7'b0110011 && funct3==3'b111 && funct7 != 7'b0000000)|| //AND
                           (opcode==7'b0110011 && funct3==3'b001 && funct7 != 7'b0100100)|| //SBCLR
                           (opcode==7'b0110011 && funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
                           (opcode==7'b0110011 && funct3==3'b110 && (funct7 != 7'b0000000)); //OR
     
-    assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)); // CSR instructions in user mode
+    assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)) // CSR instructions in user mode
+                        || (ID_priv == `PRIV_U && opcode == 7'b1110011 && instr_i[31:12]==12'h302);  // MRET in user mode
 
-    assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | funct7_error | priv_error);
+    assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | func7_error | priv_error);
     
     always_comb begin
         if(tmp_exception_occur)begin
@@ -411,19 +412,21 @@ module ID_DECODER(
                     ID_rf_waddr_o = rd;
                     ID_csr_addr_o = 12'b0;
                 end
-                //I-type:CSRRW,CSRRS,CSRRC & ECALL/EBREAK
+                //I-type:CSRRW,CSRRS,CSRRC & ECALL/EBREAK & mret
                 7'b1110011:begin
                     ID_csr_addr_o = instr_i[31:20];
+                    // ECALL, EBREAK, MRET
                     case(funct3)
-                        //ECALL/EBREAK
                         3'b000:begin
+                            
                             rf_addr_a_o = 0;
                             rf_addr_b_o = 0;
                             use_rs1_o = 0;
                             use_rs2_o = 0;
 
                             imm_o = {20'b0,instr_i[31:20]};
-                            instr_type_o = (imm_o)?`EBREAK:`ECALL;
+                            instr_type_o = (instr_i[31:20]==12'b001100000010)? `MRET:
+                                         (instr_i[31:20]==12'b000000000001)? `EBREAK:`ECALL;
 
                             alu_op_o = `ALU_OP_ADD;
 
