@@ -67,6 +67,7 @@ module ID_DECODER(
     logic func7_error;
     logic illegal_inst_type;
     logic priv_error;
+    logic ctz_error;
     logic tmp_exception_occur;
     assign illegal_inst_type = ~((opcode==7'b0010111)|| //AUIPC
                                 (opcode==7'b0110111)|| //LUI
@@ -86,18 +87,21 @@ module ID_DECODER(
                          (opcode==7'b1110011 && (funct3!=3'b000 && funct3 !=3'b001 && funct3 !=3'b010 && funct3 !=3'b011))||
                          (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100 && funct3!=3'b011));  
 
-    assign func7_error = (opcode==7'b0010011 && funct3==3'b001 && (funct7 != 7'b0110000 || rs2 != 5'b00001)) || // CTZ
-                          (opcode==7'b0110011 && funct3==3'b011 && (funct7 != 7'b0000000)) || //STLU
-                          (opcode==7'b0110011 && funct3==3'b000 && funct7 != 7'b0000000)|| //ADD
-                          (opcode==7'b0110011 && funct3==3'b111 && funct7 != 7'b0000000)|| //AND
-                          (opcode==7'b0110011 && funct3==3'b001 && funct7 != 7'b0100100)|| //SBCLR
-                          (opcode==7'b0110011 && funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
-                          (opcode==7'b0110011 && funct3==3'b110 && (funct7 != 7'b0000000)); //OR
+    assign func7_error = opcode==7'b0010011 && 
+                         ((funct3==3'b001 && (funct7!=7'b0110000 || funct7!=7'b0000000)) || // CTZ
+                          (funct3==3'b011 && (funct7 != 7'b0000000)) || //STLU
+                          (funct3==3'b000 && (funct7 != 7'b0000000))|| //ADD
+                          (funct3==3'b111 && (funct7 != 7'b0000000))|| //AND
+                          (funct3==3'b001 && (funct7 != 7'b0100100))|| //SBCLR
+                          (funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
+                          (funct3==3'b110 && (funct7 != 7'b0000000))); //OR
     
+    assign ctz_error = opcode==7'b0010011 && funct3==3'b001 && funct7==7'b0110000 && rs2!=5'b00001; // rs2 should be x1 for CTZ
+
     assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)) // CSR instructions in user mode
                         || (ID_priv == `PRIV_U && opcode == 7'b1110011 && instr_i[31:12]==12'h302);  // MRET in user mode
 
-    assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | func7_error | priv_error);
+    assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | func7_error | priv_error | ctz_error);
     
     always_comb begin
         if(tmp_exception_occur)begin
