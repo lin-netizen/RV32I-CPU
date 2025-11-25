@@ -91,7 +91,7 @@ module tb_kernel;
     uart.pc_send_byte("G"); // 发送命令 'G'
     #87000;
     
-    send_word(32'h80001000); // 发送地址
+    send_word(32'h800010a8); // 发送地址
 
     // 等待程序执行和打印 "OK"
     // CPU需要时间处理指令和再次写串口
