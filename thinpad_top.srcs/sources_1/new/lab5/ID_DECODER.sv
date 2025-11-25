@@ -88,12 +88,12 @@ module ID_DECODER(
                          (opcode==7'b0110011 && (funct3!=3'b000 && funct3!=3'b111 && funct3!=3'b110 && funct3!=3'b001 && funct3!=3'b100 && funct3!=3'b011));  
 
     assign func7_error = opcode==7'b0010011 && 
-                         ((funct3==3'b001 && (funct7!=7'b0110000 || funct7!=7'b0000000)) || // CTZ
+                         ((funct3==3'b001 && (funct7!=7'b0110000 && funct7!=7'b0000000)) || // CTZ
                           (funct3==3'b011 && (funct7 != 7'b0000000)) || //STLU
                           (funct3==3'b000 && (funct7 != 7'b0000000))|| //ADD
                           (funct3==3'b111 && (funct7 != 7'b0000000))|| //AND
                           (funct3==3'b001 && (funct7 != 7'b0100100))|| //SBCLR
-                          (funct3==3'b100 && (funct7 != 7'b0000000 || funct7!=7'b0100000))|| //XOR/XNOR
+                          (funct3==3'b100 && (funct7 != 7'b0000000 && funct7!=7'b0100000))|| //XOR/XNOR
                           (funct3==3'b110 && (funct7 != 7'b0000000))); //OR
     
     assign ctz_error = opcode==7'b0010011 && funct3==3'b001 && funct7==7'b0110000 && rs2!=5'b00001; // rs2 should be x1 for CTZ
