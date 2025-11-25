@@ -25,7 +25,13 @@ test_inst_acc_fault:
 .align 2
 test_illegal_inst:
     # Test 3: Illegal instruction (2)
-    .word 0x00000000       # 明确的非法指令
+    # .word 0b0110000_00010_00100_001_01000_0010011      
+    .word 0x60221413       # 非法的CTZ指令
+    nop
+.align 2
+test_illegal_inst2:
+    # Test 3.1: Illegal instruction (2)
+    .word 0x00000000        # 明确的非法指令
     nop                    # 如果异常处理正确，这不会执行
 
 .align 2
@@ -72,11 +78,12 @@ normal_instructions:
     li a0, 0x12345678
     li a1, 0x87654321
     add a2, a0, a1
-    sub a3, a0, a1
     and a4, a0, a1
     or a5, a0, a1
     xor a6, a0, a1
     sltu a7, a0, a1
+    # 合法的slli指令
+    slli t3, a0, 4
     # 测试条件分支
     beq a0, a0, branch_test
     nop
