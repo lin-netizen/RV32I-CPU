@@ -78,6 +78,7 @@ module MEM_EXPT_DETECT(
                                 store_access_fault_error ||
                                 load_page_fault_error ||
                                 store_page_fault_error ||
+                                ebreak_exception ||
                                 ecall_exception);
     always_comb begin
         if(MEM_EXE_exception_occur_i)begin
