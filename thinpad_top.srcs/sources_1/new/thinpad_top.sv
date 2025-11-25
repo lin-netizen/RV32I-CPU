@@ -140,10 +140,13 @@ module thinpad_top (
   logic[`XLEN-1:0] mscratch;
   logic[`XLEN-1:0] mcause;
   logic[`XLEN-1:0] mepc;
+  
   logic interrupt_enabled;
   logic ID_interrupt_enable;
   logic EXE_interrupt_enable;
   logic MEM_interrupt_enable;
+  logic MMR_interrupt_occur;
+
   logic[`ADDR_WIDTH-1:0] exception_handler_pc;
   logic mret_signal;
   assign interrupt_enabled = mstatus[`MSTATUS_MIE];
@@ -787,6 +790,15 @@ module thinpad_top (
   logic [3:0] wbs2_sel_o;
   logic wbs2_we_o;
 
+  logic wbs3_cyc_o;
+  logic wbs3_stb_o;
+  logic wbs3_ack_i;
+  logic [31:0] wbs3_adr_o;
+  logic [31:0] wbs3_dat_o;
+  logic [31:0] wbs3_dat_i;
+  logic [3:0] wbs3_sel_o;
+  logic wbs3_we_o;
+
   wb_mux_3 mod_wb_mux_3 (
       .clk(sys_clk),
       .rst(sys_rst),
@@ -849,7 +861,25 @@ module thinpad_top (
       .wbs2_ack_i(wbs2_ack_i),
       .wbs2_err_i('0),
       .wbs2_rty_i('0),
-      .wbs2_cyc_o(wbs2_cyc_o)
+      .wbs2_cyc_o(wbs2_cyc_o),
+
+      // Slave interface 3
+      // Address range: 0x0200_BFF8 ~ 0x0200_BFFB (for simulation RAM)
+      .wbs3_addr_1    (32'h0200_BFF8),
+      .wbs3_addr_msk_1(32'hFFFF_FFFB),
+      .wbs3_addr_2    (32'h0200_4000),
+      .wbs3_addr_msk_2(32'hFFFF_FFFB),
+
+      .wbs3_adr_o(wbs3_adr_o),
+      .wbs3_dat_i(wbs3_dat_i),
+      .wbs3_dat_o(wbs3_dat_o),
+      .wbs3_we_o (wbs3_we_o),
+      .wbs3_sel_o(wbs3_sel_o),
+      .wbs3_stb_o(wbs3_stb_o),
+      .wbs3_ack_i(wbs3_ack_i),
+      .wbs3_err_i('0),
+      .wbs3_rty_i('0),
+      .wbs3_cyc_o(wbs3_cyc_o)
   );
 
   sram_controller #(
@@ -927,4 +957,20 @@ module thinpad_top (
       .uart_rxd_i(rxd)
   );
 
+  MEM_MMR mod_MEM_MMR(
+    .clk(sys_clk),
+    .rst(sys_rst),
+
+    .wbs_cyc_i(wbs3_cyc_o),
+    .wbs_stb_i(wbs3_stb_o),
+    .wbs_we_i (wbs3_we_o),
+    .wbs_sel_i(wbs3_sel_o),
+    .wbs_addr_i(wbs3_adr_o),
+    .wbs_wdata_i(wbs3_dat_o),
+
+    .wbs_ack_o(wbs3_ack_i),
+    .wbs_rdata_o(wbs3_dat_i),
+
+    .interrupt_occur_o(MMR_interrupt_occur)
+  );
 endmodule

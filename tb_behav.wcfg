@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="880,705.833 ns"></ZoomStartTime>
-      <ZoomEndTime time="881,610.834 ns"></ZoomEndTime>
-      <Cursor1Time time="880,910.000 ns"></Cursor1Time>
+      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
+      <ZoomEndTime time="354.600001 us"></ZoomEndTime>
+      <Cursor1Time time="16.010000 us"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="200"></NameColumnWidth>
-      <ValueColumnWidth column_width="161"></ValueColumnWidth>
+      <NameColumnWidth column_width="204"></NameColumnWidth>
+      <ValueColumnWidth column_width="196"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="91" />
+   <WVObjectSize size="123" />
    <wvobject fp_name="/tb/dut/CSR_HANDLER/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
@@ -385,5 +385,134 @@
       <obj_property name="ElementShortName">regfile[0:31][31:0]</obj_property>
       <obj_property name="ObjectShortName">regfile[0:31][31:0]</obj_property>
       <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/interrupt_enable_i" type="logic">
+      <obj_property name="ElementShortName">interrupt_enable_i</obj_property>
+      <obj_property name="ObjectShortName">interrupt_enable_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/instr_i" type="array">
+      <obj_property name="ElementShortName">instr_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">instr_i[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/instr_type_o" type="array">
+      <obj_property name="ElementShortName">instr_type_o[4:0]</obj_property>
+      <obj_property name="ObjectShortName">instr_type_o[4:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/opcode" type="array">
+      <obj_property name="ElementShortName">opcode[6:0]</obj_property>
+      <obj_property name="ObjectShortName">opcode[6:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/funct3" type="array">
+      <obj_property name="ElementShortName">funct3[2:0]</obj_property>
+      <obj_property name="ObjectShortName">funct3[2:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/funct7" type="array">
+      <obj_property name="ElementShortName">funct7[6:0]</obj_property>
+      <obj_property name="ObjectShortName">funct7[6:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rd" type="array">
+      <obj_property name="ElementShortName">rd[4:0]</obj_property>
+      <obj_property name="ObjectShortName">rd[4:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rs1" type="array">
+      <obj_property name="ElementShortName">rs1[4:0]</obj_property>
+      <obj_property name="ObjectShortName">rs1[4:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rs2" type="array">
+      <obj_property name="ElementShortName">rs2[4:0]</obj_property>
+      <obj_property name="ObjectShortName">rs2[4:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/func3_error" type="logic">
+      <obj_property name="ElementShortName">func3_error</obj_property>
+      <obj_property name="ObjectShortName">func3_error</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/func7_error" type="logic">
+      <obj_property name="ElementShortName">func7_error</obj_property>
+      <obj_property name="ObjectShortName">func7_error</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/illegal_inst_type" type="logic">
+      <obj_property name="ElementShortName">illegal_inst_type</obj_property>
+      <obj_property name="ObjectShortName">illegal_inst_type</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/priv_error" type="logic">
+      <obj_property name="ElementShortName">priv_error</obj_property>
+      <obj_property name="ObjectShortName">priv_error</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/ctz_error" type="logic">
+      <obj_property name="ElementShortName">ctz_error</obj_property>
+      <obj_property name="ObjectShortName">ctz_error</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_ID_DECODER/tmp_exception_occur" type="logic">
+      <obj_property name="ElementShortName">tmp_exception_occur</obj_property>
+      <obj_property name="ObjectShortName">tmp_exception_occur</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_cyc_i" type="logic">
+      <obj_property name="ElementShortName">wbs_cyc_i</obj_property>
+      <obj_property name="ObjectShortName">wbs_cyc_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_stb_i" type="logic">
+      <obj_property name="ElementShortName">wbs_stb_i</obj_property>
+      <obj_property name="ObjectShortName">wbs_stb_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_we_i" type="logic">
+      <obj_property name="ElementShortName">wbs_we_i</obj_property>
+      <obj_property name="ObjectShortName">wbs_we_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_sel_i" type="array">
+      <obj_property name="ElementShortName">wbs_sel_i[3:0]</obj_property>
+      <obj_property name="ObjectShortName">wbs_sel_i[3:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_addr_i" type="array">
+      <obj_property name="ElementShortName">wbs_addr_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">wbs_addr_i[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_wdata_i" type="array">
+      <obj_property name="ElementShortName">wbs_wdata_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">wbs_wdata_i[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_ack_o" type="logic">
+      <obj_property name="ElementShortName">wbs_ack_o</obj_property>
+      <obj_property name="ObjectShortName">wbs_ack_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_rdata_o" type="array">
+      <obj_property name="ElementShortName">wbs_rdata_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">wbs_rdata_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/interrupt_occur_o" type="logic">
+      <obj_property name="ElementShortName">interrupt_occur_o</obj_property>
+      <obj_property name="ObjectShortName">interrupt_occur_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtime" type="array">
+      <obj_property name="ElementShortName">mtime[0:1][31:0]</obj_property>
+      <obj_property name="ObjectShortName">mtime[0:1][31:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtimecmp" type="array">
+      <obj_property name="ElementShortName">mtimecmp[0:1][31:0]</obj_property>
+      <obj_property name="ObjectShortName">mtimecmp[0:1][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtime_high_old" type="array">
+      <obj_property name="ElementShortName">mtime_high_old[31:0]</obj_property>
+      <obj_property name="ObjectShortName">mtime_high_old[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtimecmp_high_old" type="array">
+      <obj_property name="ElementShortName">mtimecmp_high_old[31:0]</obj_property>
+      <obj_property name="ObjectShortName">mtimecmp_high_old[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/state" type="array">
+      <obj_property name="ElementShortName">state[31:0]</obj_property>
+      <obj_property name="ObjectShortName">state[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb/dut/mod_MEM_MMR/next_state" type="array">
+      <obj_property name="ElementShortName">next_state[31:0]</obj_property>
+      <obj_property name="ObjectShortName">next_state[31:0]</obj_property>
    </wvobject>
 </wave_config>
