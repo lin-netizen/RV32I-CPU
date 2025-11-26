@@ -3,515 +3,174 @@
    <wave_state>
    </wave_state>
    <db_ref_list>
-      <db_ref path="tb_behav.wdb" id="1">
+      <db_ref path="tb_kernel_behav.wdb" id="1">
          <top_modules>
             <top_module name="glbl" />
-            <top_module name="tb" />
+            <top_module name="tb_kernel" />
          </top_modules>
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
-      <ZoomEndTime time="354.600001 us"></ZoomEndTime>
-      <Cursor1Time time="16.010000 us"></Cursor1Time>
+      <ZoomStartTime time="4,430,715.667 ns"></ZoomStartTime>
+      <ZoomEndTime time="4,434,281.668 ns"></ZoomEndTime>
+      <Cursor1Time time="4,432,010.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
       <NameColumnWidth column_width="204"></NameColumnWidth>
-      <ValueColumnWidth column_width="196"></ValueColumnWidth>
+      <ValueColumnWidth column_width="186"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="123" />
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/clk" type="logic">
-      <obj_property name="ElementShortName">clk</obj_property>
-      <obj_property name="ObjectShortName">clk</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/rst" type="logic">
-      <obj_property name="ElementShortName">rst</obj_property>
-      <obj_property name="ObjectShortName">rst</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_instr_type_i" type="array">
-      <obj_property name="ElementShortName">MEM_instr_type_i[4:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_instr_type_i[4:0]</obj_property>
-      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_instr_i" type="array">
-      <obj_property name="ElementShortName">MEM_instr_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_instr_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_alu_result_i" type="array">
-      <obj_property name="ElementShortName">MEM_alu_result_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_alu_result_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_csr_addr_i" type="array">
-      <obj_property name="ElementShortName">MEM_csr_addr_i[11:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_csr_addr_i[11:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_priv_o" type="array">
-      <obj_property name="ElementShortName">MEM_priv_o[1:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_priv_o[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/MEM_rf_wdata_o" type="array">
-      <obj_property name="ElementShortName">MEM_rf_wdata_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">MEM_rf_wdata_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/exception_handle_i" type="logic">
-      <obj_property name="ElementShortName">exception_handle_i</obj_property>
-      <obj_property name="ObjectShortName">exception_handle_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/exception_code_i" type="array">
-      <obj_property name="ElementShortName">exception_code_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">exception_code_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/exception_pc_i" type="array">
-      <obj_property name="ElementShortName">exception_pc_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">exception_pc_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mtvec_o" type="array">
-      <obj_property name="ElementShortName">CSR_mtvec_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mtvec_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mscratch_o" type="array">
-      <obj_property name="ElementShortName">CSR_mscratch_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mscratch_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mepc_o" type="array">
-      <obj_property name="ElementShortName">CSR_mepc_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mepc_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mcause_o" type="array">
-      <obj_property name="ElementShortName">CSR_mcause_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mcause_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mstatus_o" type="array">
-      <obj_property name="ElementShortName">CSR_mstatus_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mstatus_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mie_o" type="array">
-      <obj_property name="ElementShortName">CSR_mie_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mie_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mip_o" type="array">
-      <obj_property name="ElementShortName">CSR_mip_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mip_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/exception_handler_pc_o" type="array">
-      <obj_property name="ElementShortName">exception_handler_pc_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">exception_handler_pc_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/mret_signal_o" type="logic">
-      <obj_property name="ElementShortName">mret_signal_o</obj_property>
-      <obj_property name="ObjectShortName">mret_signal_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/csr_data_w" type="array">
-      <obj_property name="ElementShortName">csr_data_w[31:0]</obj_property>
-      <obj_property name="ObjectShortName">csr_data_w[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/csrrs_data_w" type="array">
-      <obj_property name="ElementShortName">csrrs_data_w[31:0]</obj_property>
-      <obj_property name="ObjectShortName">csrrs_data_w[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/csrrc_data_w" type="array">
-      <obj_property name="ElementShortName">csrrc_data_w[31:0]</obj_property>
-      <obj_property name="ObjectShortName">csrrc_data_w[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/csr_data_r" type="array">
-      <obj_property name="ElementShortName">csr_data_r[31:0]</obj_property>
-      <obj_property name="ObjectShortName">csr_data_r[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/mpp_reg" type="array">
-      <obj_property name="ElementShortName">mpp_reg[1:0]</obj_property>
-      <obj_property name="ObjectShortName">mpp_reg[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/mpie_reg" type="logic">
-      <obj_property name="ElementShortName">mpie_reg</obj_property>
-      <obj_property name="ObjectShortName">mpie_reg</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/mtvec_mode" type="array">
-      <obj_property name="ElementShortName">mtvec_mode[1:0]</obj_property>
-      <obj_property name="ObjectShortName">mtvec_mode[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mtvec" type="array">
-      <obj_property name="ElementShortName">CSR_mtvec[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mtvec[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_msratch" type="array">
-      <obj_property name="ElementShortName">CSR_msratch[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_msratch[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mepc" type="array">
-      <obj_property name="ElementShortName">CSR_mepc[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mepc[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mcause" type="array">
-      <obj_property name="ElementShortName">CSR_mcause[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mcause[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mstatus" type="array">
-      <obj_property name="ElementShortName">CSR_mstatus[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mstatus[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mie" type="array">
-      <obj_property name="ElementShortName">CSR_mie[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mie[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/CSR_mip" type="array">
-      <obj_property name="ElementShortName">CSR_mip[31:0]</obj_property>
-      <obj_property name="ObjectShortName">CSR_mip[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/PMP_cfg0" type="array">
-      <obj_property name="ElementShortName">PMP_cfg0[31:0]</obj_property>
-      <obj_property name="ObjectShortName">PMP_cfg0[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/CSR_HANDLER/PMP_addr0" type="array">
-      <obj_property name="ElementShortName">PMP_addr0[31:0]</obj_property>
-      <obj_property name="ObjectShortName">PMP_addr0[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/pc_i" type="array">
-      <obj_property name="ElementShortName">pc_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">pc_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/pc_from_branch_i" type="array">
-      <obj_property name="ElementShortName">pc_from_branch_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">pc_from_branch_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/mem_mret_signal_i" type="logic">
-      <obj_property name="ElementShortName">mem_mret_signal_i</obj_property>
-      <obj_property name="ObjectShortName">mem_mret_signal_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/need_branch_i" type="logic">
-      <obj_property name="ElementShortName">need_branch_i</obj_property>
-      <obj_property name="ObjectShortName">need_branch_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/mem_exception_handler_pc_i" type="array">
-      <obj_property name="ElementShortName">mem_exception_handler_pc_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">mem_exception_handler_pc_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/mem_exception_occur_i" type="logic">
-      <obj_property name="ElementShortName">mem_exception_occur_i</obj_property>
-      <obj_property name="ObjectShortName">mem_exception_occur_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/mepc_i" type="array">
-      <obj_property name="ElementShortName">mepc_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">mepc_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_MUX_PC/pc_from_mux_o" type="array">
-      <obj_property name="ElementShortName">pc_from_mux_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">pc_from_mux_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_PC/clk_i" type="logic">
-      <obj_property name="ElementShortName">clk_i</obj_property>
-      <obj_property name="ObjectShortName">clk_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_PC/rst_i" type="logic">
-      <obj_property name="ElementShortName">rst_i</obj_property>
-      <obj_property name="ObjectShortName">rst_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_PC/pc_from_mux_i" type="array">
-      <obj_property name="ElementShortName">pc_from_mux_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">pc_from_mux_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_PC/stall_pc_i" type="logic">
-      <obj_property name="ElementShortName">stall_pc_i</obj_property>
-      <obj_property name="ObjectShortName">stall_pc_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_PC/pc_o" type="array">
-      <obj_property name="ElementShortName">pc_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">pc_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/ID_need_branch_i" type="logic">
-      <obj_property name="ElementShortName">ID_need_branch_i</obj_property>
-      <obj_property name="ObjectShortName">ID_need_branch_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/IF_im_ack_i" type="logic">
-      <obj_property name="ElementShortName">IF_im_ack_i</obj_property>
-      <obj_property name="ObjectShortName">IF_im_ack_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/MEM_dm_ack_i" type="logic">
-      <obj_property name="ElementShortName">MEM_dm_ack_i</obj_property>
-      <obj_property name="ObjectShortName">MEM_dm_ack_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_DM/IF_im_ack_i" type="logic">
-      <obj_property name="ElementShortName">IF_im_ack_i</obj_property>
-      <obj_property name="ObjectShortName">IF_im_ack_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/MEM_mret_i" type="logic">
-      <obj_property name="ElementShortName">MEM_mret_i</obj_property>
-      <obj_property name="ObjectShortName">MEM_mret_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_DM/state" type="array">
-      <obj_property name="ElementShortName">state[4:0]</obj_property>
-      <obj_property name="ObjectShortName">state[4:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/MEM_exception_occur_i" type="logic">
-      <obj_property name="ElementShortName">MEM_exception_occur_i</obj_property>
-      <obj_property name="ObjectShortName">MEM_exception_occur_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/stall_pc_o" type="logic">
-      <obj_property name="ElementShortName">stall_pc_o</obj_property>
-      <obj_property name="ObjectShortName">stall_pc_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/stall_im_o" type="logic">
-      <obj_property name="ElementShortName">stall_im_o</obj_property>
-      <obj_property name="ObjectShortName">stall_im_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/stall_if_id_o" type="logic">
-      <obj_property name="ElementShortName">stall_if_id_o</obj_property>
-      <obj_property name="ObjectShortName">stall_if_id_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/stall_id_exe_o" type="logic">
-      <obj_property name="ElementShortName">stall_id_exe_o</obj_property>
-      <obj_property name="ObjectShortName">stall_id_exe_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/stall_exe_mem_o" type="logic">
-      <obj_property name="ElementShortName">stall_exe_mem_o</obj_property>
-      <obj_property name="ObjectShortName">stall_exe_mem_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/bubble_if_id_o" type="logic">
-      <obj_property name="ElementShortName">bubble_if_id_o</obj_property>
-      <obj_property name="ObjectShortName">bubble_if_id_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/bubble_id_exe_o" type="logic">
-      <obj_property name="ElementShortName">bubble_id_exe_o</obj_property>
-      <obj_property name="ObjectShortName">bubble_id_exe_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/bubble_exe_mem_o" type="logic">
-      <obj_property name="ElementShortName">bubble_exe_mem_o</obj_property>
-      <obj_property name="ObjectShortName">bubble_exe_mem_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_PIPELINE_CTRL/bubble_mem_wb_o" type="logic">
-      <obj_property name="ElementShortName">bubble_mem_wb_o</obj_property>
-      <obj_property name="ObjectShortName">bubble_mem_wb_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_EXE_MEM_REG/test" type="array">
-      <obj_property name="ElementShortName">test[1:0]</obj_property>
-      <obj_property name="ObjectShortName">test[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/clk_i" type="logic">
-      <obj_property name="ElementShortName">clk_i</obj_property>
-      <obj_property name="ObjectShortName">clk_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/rst_i" type="logic">
-      <obj_property name="ElementShortName">rst_i</obj_property>
-      <obj_property name="ObjectShortName">rst_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/fetch_addr_i" type="array">
-      <obj_property name="ElementShortName">fetch_addr_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">fetch_addr_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_addr_im_o" type="array">
+   <WVObjectSize size="38" />
+   <wvobject fp_name="/tb_kernel/dut/mod_IF_IM/wbm_addr_im_o" type="array">
       <obj_property name="ElementShortName">wbm_addr_im_o[31:0]</obj_property>
       <obj_property name="ObjectShortName">wbm_addr_im_o[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_wdata_im_o" type="array">
-      <obj_property name="ElementShortName">wbm_wdata_im_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">wbm_wdata_im_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_we_im_o" type="logic">
-      <obj_property name="ElementShortName">wbm_we_im_o</obj_property>
-      <obj_property name="ObjectShortName">wbm_we_im_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_sel_im_o" type="array">
-      <obj_property name="ElementShortName">wbm_sel_im_o[3:0]</obj_property>
-      <obj_property name="ObjectShortName">wbm_sel_im_o[3:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_cyc_im_o" type="logic">
-      <obj_property name="ElementShortName">wbm_cyc_im_o</obj_property>
-      <obj_property name="ObjectShortName">wbm_cyc_im_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_stb_im_o" type="logic">
-      <obj_property name="ElementShortName">wbm_stb_im_o</obj_property>
-      <obj_property name="ObjectShortName">wbm_stb_im_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_rdata_im_i" type="array">
-      <obj_property name="ElementShortName">wbm_rdata_im_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">wbm_rdata_im_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/wbm_ack_im_i" type="logic">
-      <obj_property name="ElementShortName">wbm_ack_im_i</obj_property>
-      <obj_property name="ObjectShortName">wbm_ack_im_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/fetch_data_o" type="array">
-      <obj_property name="ElementShortName">fetch_data_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">fetch_data_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/fetch_ack_o" type="logic">
-      <obj_property name="ElementShortName">fetch_ack_o</obj_property>
-      <obj_property name="ObjectShortName">fetch_ack_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/stall_im_i" type="logic">
-      <obj_property name="ElementShortName">stall_im_i</obj_property>
-      <obj_property name="ObjectShortName">stall_im_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/cur_priv_i" type="array">
-      <obj_property name="ElementShortName">cur_priv_i[1:0]</obj_property>
-      <obj_property name="ObjectShortName">cur_priv_i[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/interrupt_enable_i" type="logic">
-      <obj_property name="ElementShortName">interrupt_enable_i</obj_property>
-      <obj_property name="ObjectShortName">interrupt_enable_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/IF_priv_o" type="array">
-      <obj_property name="ElementShortName">IF_priv_o[1:0]</obj_property>
-      <obj_property name="ObjectShortName">IF_priv_o[1:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/IF_exception_occur_o" type="logic">
-      <obj_property name="ElementShortName">IF_exception_occur_o</obj_property>
-      <obj_property name="ObjectShortName">IF_exception_occur_o</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/IF_exception_code_o" type="array">
-      <obj_property name="ElementShortName">IF_exception_code_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">IF_exception_code_o[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/state" type="array">
-      <obj_property name="ElementShortName">state[2:0]</obj_property>
-      <obj_property name="ObjectShortName">state[2:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/next_state" type="array">
-      <obj_property name="ElementShortName">next_state[2:0]</obj_property>
-      <obj_property name="ObjectShortName">next_state[2:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/inst_acc_fault_u" type="logic">
-      <obj_property name="ElementShortName">inst_acc_fault_u</obj_property>
-      <obj_property name="ObjectShortName">inst_acc_fault_u</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/inst_addr_misalign" type="logic">
-      <obj_property name="ElementShortName">inst_addr_misalign</obj_property>
-      <obj_property name="ObjectShortName">inst_addr_misalign</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_IF_IM/inst_page_fault" type="logic">
-      <obj_property name="ElementShortName">inst_page_fault</obj_property>
-      <obj_property name="ObjectShortName">inst_page_fault</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_RF/regfile" type="array">
-      <obj_property name="ElementShortName">regfile[0:31][31:0]</obj_property>
-      <obj_property name="ObjectShortName">regfile[0:31][31:0]</obj_property>
-      <obj_property name="isExpanded"></obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/interrupt_enable_i" type="logic">
-      <obj_property name="ElementShortName">interrupt_enable_i</obj_property>
-      <obj_property name="ObjectShortName">interrupt_enable_i</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/instr_i" type="array">
-      <obj_property name="ElementShortName">instr_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">instr_i[31:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/instr_type_o" type="array">
-      <obj_property name="ElementShortName">instr_type_o[4:0]</obj_property>
-      <obj_property name="ObjectShortName">instr_type_o[4:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/opcode" type="array">
-      <obj_property name="ElementShortName">opcode[6:0]</obj_property>
-      <obj_property name="ObjectShortName">opcode[6:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/funct3" type="array">
-      <obj_property name="ElementShortName">funct3[2:0]</obj_property>
-      <obj_property name="ObjectShortName">funct3[2:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/funct7" type="array">
-      <obj_property name="ElementShortName">funct7[6:0]</obj_property>
-      <obj_property name="ObjectShortName">funct7[6:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rd" type="array">
-      <obj_property name="ElementShortName">rd[4:0]</obj_property>
-      <obj_property name="ObjectShortName">rd[4:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rs1" type="array">
-      <obj_property name="ElementShortName">rs1[4:0]</obj_property>
-      <obj_property name="ObjectShortName">rs1[4:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/rs2" type="array">
-      <obj_property name="ElementShortName">rs2[4:0]</obj_property>
-      <obj_property name="ObjectShortName">rs2[4:0]</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/func3_error" type="logic">
-      <obj_property name="ElementShortName">func3_error</obj_property>
-      <obj_property name="ObjectShortName">func3_error</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/func7_error" type="logic">
-      <obj_property name="ElementShortName">func7_error</obj_property>
-      <obj_property name="ObjectShortName">func7_error</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/illegal_inst_type" type="logic">
-      <obj_property name="ElementShortName">illegal_inst_type</obj_property>
-      <obj_property name="ObjectShortName">illegal_inst_type</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/priv_error" type="logic">
-      <obj_property name="ElementShortName">priv_error</obj_property>
-      <obj_property name="ObjectShortName">priv_error</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/ctz_error" type="logic">
-      <obj_property name="ElementShortName">ctz_error</obj_property>
-      <obj_property name="ObjectShortName">ctz_error</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_ID_DECODER/tmp_exception_occur" type="logic">
-      <obj_property name="ElementShortName">tmp_exception_occur</obj_property>
-      <obj_property name="ObjectShortName">tmp_exception_occur</obj_property>
-   </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/clk" type="logic">
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/rst" type="logic">
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/rst" type="logic">
       <obj_property name="ElementShortName">rst</obj_property>
       <obj_property name="ObjectShortName">rst</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_cyc_i" type="logic">
-      <obj_property name="ElementShortName">wbs_cyc_i</obj_property>
-      <obj_property name="ObjectShortName">wbs_cyc_i</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_instr_type_i" type="array">
+      <obj_property name="ElementShortName">MEM_instr_type_i[4:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_instr_type_i[4:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_stb_i" type="logic">
-      <obj_property name="ElementShortName">wbs_stb_i</obj_property>
-      <obj_property name="ObjectShortName">wbs_stb_i</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_instr_i" type="array">
+      <obj_property name="ElementShortName">MEM_instr_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_instr_i[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_we_i" type="logic">
-      <obj_property name="ElementShortName">wbs_we_i</obj_property>
-      <obj_property name="ObjectShortName">wbs_we_i</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_alu_result_i" type="array">
+      <obj_property name="ElementShortName">MEM_alu_result_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_alu_result_i[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_sel_i" type="array">
-      <obj_property name="ElementShortName">wbs_sel_i[3:0]</obj_property>
-      <obj_property name="ObjectShortName">wbs_sel_i[3:0]</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_csr_addr_i" type="array">
+      <obj_property name="ElementShortName">MEM_csr_addr_i[11:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_csr_addr_i[11:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_addr_i" type="array">
-      <obj_property name="ElementShortName">wbs_addr_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">wbs_addr_i[31:0]</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_priv_o" type="array">
+      <obj_property name="ElementShortName">MEM_priv_o[1:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_priv_o[1:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_wdata_i" type="array">
-      <obj_property name="ElementShortName">wbs_wdata_i[31:0]</obj_property>
-      <obj_property name="ObjectShortName">wbs_wdata_i[31:0]</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_rf_wdata_o" type="array">
+      <obj_property name="ElementShortName">MEM_rf_wdata_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">MEM_rf_wdata_o[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_ack_o" type="logic">
-      <obj_property name="ElementShortName">wbs_ack_o</obj_property>
-      <obj_property name="ObjectShortName">wbs_ack_o</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/exception_handle_i" type="logic">
+      <obj_property name="ElementShortName">exception_handle_i</obj_property>
+      <obj_property name="ObjectShortName">exception_handle_i</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/wbs_rdata_o" type="array">
-      <obj_property name="ElementShortName">wbs_rdata_o[31:0]</obj_property>
-      <obj_property name="ObjectShortName">wbs_rdata_o[31:0]</obj_property>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/exception_code_i" type="array">
+      <obj_property name="ElementShortName">exception_code_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">exception_code_i[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/interrupt_occur_o" type="logic">
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/exception_pc_i" type="array">
+      <obj_property name="ElementShortName">exception_pc_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">exception_pc_i[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mtvec_o" type="array">
+      <obj_property name="ElementShortName">CSR_mtvec_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mtvec_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mscratch_o" type="array">
+      <obj_property name="ElementShortName">CSR_mscratch_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mscratch_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mepc_o" type="array">
+      <obj_property name="ElementShortName">CSR_mepc_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mepc_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mcause_o" type="array">
+      <obj_property name="ElementShortName">CSR_mcause_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mcause_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mstatus_o" type="array">
+      <obj_property name="ElementShortName">CSR_mstatus_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mstatus_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mie_o" type="array">
+      <obj_property name="ElementShortName">CSR_mie_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mie_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/CSR_mip_o" type="array">
+      <obj_property name="ElementShortName">CSR_mip_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">CSR_mip_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/exception_handler_pc_o" type="array">
+      <obj_property name="ElementShortName">exception_handler_pc_o[31:0]</obj_property>
+      <obj_property name="ObjectShortName">exception_handler_pc_o[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/mret_signal_o" type="logic">
+      <obj_property name="ElementShortName">mret_signal_o</obj_property>
+      <obj_property name="ObjectShortName">mret_signal_o</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MMR_timer_interrupt_occur_i" type="logic">
+      <obj_property name="ElementShortName">MMR_timer_interrupt_occur_i</obj_property>
+      <obj_property name="ObjectShortName">MMR_timer_interrupt_occur_i</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/csr_data_w" type="array">
+      <obj_property name="ElementShortName">csr_data_w[31:0]</obj_property>
+      <obj_property name="ObjectShortName">csr_data_w[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/csrrs_data_w" type="array">
+      <obj_property name="ElementShortName">csrrs_data_w[31:0]</obj_property>
+      <obj_property name="ObjectShortName">csrrs_data_w[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/csrrc_data_w" type="array">
+      <obj_property name="ElementShortName">csrrc_data_w[31:0]</obj_property>
+      <obj_property name="ObjectShortName">csrrc_data_w[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/csr_data_r" type="array">
+      <obj_property name="ElementShortName">csr_data_r[31:0]</obj_property>
+      <obj_property name="ObjectShortName">csr_data_r[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/mpp_reg" type="array">
+      <obj_property name="ElementShortName">mpp_reg[1:0]</obj_property>
+      <obj_property name="ObjectShortName">mpp_reg[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/mpie_reg" type="logic">
+      <obj_property name="ElementShortName">mpie_reg</obj_property>
+      <obj_property name="ObjectShortName">mpie_reg</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/mtvec_mode" type="array">
+      <obj_property name="ElementShortName">mtvec_mode[1:0]</obj_property>
+      <obj_property name="ObjectShortName">mtvec_mode[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/PMP_cfg0" type="array">
+      <obj_property name="ElementShortName">PMP_cfg0[31:0]</obj_property>
+      <obj_property name="ObjectShortName">PMP_cfg0[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/PMP_addr0" type="array">
+      <obj_property name="ElementShortName">PMP_addr0[31:0]</obj_property>
+      <obj_property name="ObjectShortName">PMP_addr0[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/interrupt_occur_o" type="logic">
       <obj_property name="ElementShortName">interrupt_occur_o</obj_property>
       <obj_property name="ObjectShortName">interrupt_occur_o</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtime" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/mtime" type="array">
       <obj_property name="ElementShortName">mtime[0:1][31:0]</obj_property>
       <obj_property name="ObjectShortName">mtime[0:1][31:0]</obj_property>
       <obj_property name="isExpanded"></obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtimecmp" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/mtimecmp" type="array">
       <obj_property name="ElementShortName">mtimecmp[0:1][31:0]</obj_property>
       <obj_property name="ObjectShortName">mtimecmp[0:1][31:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtime_high_old" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/mtime_high_old" type="array">
       <obj_property name="ElementShortName">mtime_high_old[31:0]</obj_property>
       <obj_property name="ObjectShortName">mtime_high_old[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/mtimecmp_high_old" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/mtimecmp_high_old" type="array">
       <obj_property name="ElementShortName">mtimecmp_high_old[31:0]</obj_property>
       <obj_property name="ObjectShortName">mtimecmp_high_old[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/state" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/state" type="array">
       <obj_property name="ElementShortName">state[31:0]</obj_property>
       <obj_property name="ObjectShortName">state[31:0]</obj_property>
    </wvobject>
-   <wvobject fp_name="/tb/dut/mod_MEM_MMR/next_state" type="array">
+   <wvobject fp_name="/tb_kernel/dut/mod_MEM_MMR/next_state" type="array">
       <obj_property name="ElementShortName">next_state[31:0]</obj_property>
       <obj_property name="ObjectShortName">next_state[31:0]</obj_property>
    </wvobject>
