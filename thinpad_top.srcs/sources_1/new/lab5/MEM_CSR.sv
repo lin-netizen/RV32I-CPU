@@ -22,7 +22,7 @@
 `include "./include/bitwidth_def.svh"
 `include "./include/csr_index.svh"
 `include "./include/instr_addr_def.svh"
-
+`include "./include/exception_code.svh"
 module MEM_CSR(
     input wire clk,
     input wire rst,
@@ -50,7 +50,10 @@ module MEM_CSR(
     output reg [`XLEN-1:0] exception_handler_pc_o,
 
     // mret信号
-    output reg mret_signal_o
+    output reg mret_signal_o,
+
+    // 检测中断信号
+    input wire MMR_timer_interrupt_occur_i
     );
 
     logic[`XLEN-1:0] csr_data_w;
@@ -214,9 +217,7 @@ module MEM_CSR(
             CSR_msratch <= 0; 
             CSR_mepc <= 0;
             CSR_mcause <= 0;
-            // CSR_mstatus <= 0; //默认MPP为00,因为监控程序初始化时为M态
-            //debug 直接测试用户程序
-            CSR_mstatus <= 32'h00000088; // MPIE/MIE= 1
+            CSR_mstatus <= 32'h00000080; // MPIE= 1
             MEM_priv_o <= `PRIV_M; 
 
             CSR_mie <= 0;
@@ -224,6 +225,11 @@ module MEM_CSR(
 
         end else begin
             if(! exception_handle_i) begin
+                // TODO:other interrupts
+                if(MMR_timer_interrupt_occur_i && CSR_mstatus[`MSTATUS_MIE])begin
+                    CSR_mip[`UTI] <= 1'b1;
+                end else begin
+                end
                 case(MEM_instr_type_i)
                     `CSRRW: begin
                         case(MEM_instr_i[31:20])
@@ -355,23 +361,45 @@ module MEM_CSR(
                     end
                     `MRET: begin
                         //恢复特权级
-                        CSR_mstatus[`MSTATUS_MIE] <= CSR_mstatus[`MSTATUS_MPIE];
-                        CSR_mstatus[`MSTATUS_MPIE] <= 1'b1;
-                        CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= `PRIV_U; //恢复后设置为用户态
-                        MEM_priv_o <= CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L];
+                        if(!CSR_mstatus[`MSTATUS_MIE])begin
+                            CSR_mstatus[`MSTATUS_MIE] <= CSR_mstatus[`MSTATUS_MPIE];
+                            CSR_mstatus[`MSTATUS_MPIE] <= 1'b1;
+                            CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o; //恢复后设置为用户态
+                            MEM_priv_o <= CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L];
+                        end
+
                     end
                     default: begin
                     end
                 endcase
             end else begin
-                //接到异常信号，修改寄存器的值做出对应的行动
-                MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
-                CSR_mepc <= exception_pc_i;
-                CSR_mcause <= {1'b0,exception_code_i[`XLEN-2:0]}; // TODO:区分中断和异常
-                CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+                //接到异常信号，修改寄存器的值做出对应的行动. TODO: other interrupts
+                if(CSR_mstatus[`MSTATUS_MIE]) begin
+                    case(exception_code_i)
+                        `UTI,
+                        `STI,
+                        `MTI:begin
+                            CSR_mcause <= {1'b1,exception_code_i[`XLEN-2:0]};
+                            MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
+                            CSR_mepc <= exception_pc_i;
+                            CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
 
-                CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
-                CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= MEM_priv_o;
+                            CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                            CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= `PRIV_U;
+                            CSR_mip[`MTI] <= 1'b0; //清除中断挂起位 
+                        end
+                        default:begin
+                            CSR_mcause <= {1'b0,exception_code_i[`XLEN-2:0]};
+                            MEM_priv_o <= `PRIV_M; //发生异常时，设置特权级为M态
+                            CSR_mepc <= exception_pc_i;
+                            CSR_mstatus[`MSTATUS_MPIE] <= CSR_mstatus[`MSTATUS_MIE];
+
+                            CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
+                            CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= `PRIV_U;
+                        end
+                    endcase
+                end else begin
+                end
                 
             end
         end

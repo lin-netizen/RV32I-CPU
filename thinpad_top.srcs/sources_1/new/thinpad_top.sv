@@ -145,6 +145,7 @@ module thinpad_top (
   logic ID_interrupt_enable;
   logic EXE_interrupt_enable;
   logic MEM_interrupt_enable;
+
   logic MMR_interrupt_occur;
 
   logic[`ADDR_WIDTH-1:0] exception_handler_pc;
@@ -257,7 +258,11 @@ module thinpad_top (
         .ID_priv_o(ID_priv),
         .ID_IF_exception_code_o(ID_IF_exception_code),
         .IF_interrupt_enable_i(interrupt_enabled),
-        .ID_interrupt_enable_o(ID_interrupt_enable)
+        .ID_interrupt_enable_o(ID_interrupt_enable),
+
+        .mie_i(mie),
+        .mip_i(mip),
+        .IF_timer_interrupt_occur_i(MMR_interrupt_occur)
   );
 
   // ID stage signals
@@ -634,7 +639,9 @@ module thinpad_top (
 
     .exception_handler_pc_o(exception_handler_pc),
 
-    .mret_signal_o(mret_signal)
+    .mret_signal_o(mret_signal),
+
+    .MMR_timer_interrupt_occur_i(MMR_interrupt_occur)
   );
   MEM_MUX_WB mod_MEM_MUX_WB (
       .pc_i(MEM_pc),

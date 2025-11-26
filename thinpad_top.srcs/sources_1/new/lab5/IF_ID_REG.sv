@@ -1,6 +1,7 @@
 `include "./include/instr_addr_def.svh"
 `include "./include/bitwidth_def.svh"
 `include "./include/csr_index.svh"
+`include "./include/exception_code.svh"
 module IF_ID_REG(
     input wire clk_i,
     input wire rst_i,
@@ -29,7 +30,11 @@ module IF_ID_REG(
     output logic[`XLEN-1:0] ID_IF_exception_code_o,
     
     input logic IF_interrupt_enable_i,
-    output logic ID_interrupt_enable_o
+    output logic ID_interrupt_enable_o,
+    //time interrupt
+    input logic [`XLEN-1:0] mie_i,
+    input logic [`XLEN-1:0] mip_i,
+    input wire IF_timer_interrupt_occur_i
 );
 
     always_ff @(posedge clk_i) begin
@@ -56,9 +61,20 @@ module IF_ID_REG(
             ID_instr_o <= IF_instr_i;
 
             ID_priv_o <= IF_priv_i;
-            ID_IF_exception_occur_o <= IF_exception_occur_i;
-            ID_IF_exception_code_o <= IF_exception_code_i;
             ID_interrupt_enable_o <= IF_interrupt_enable_i;
+            //时钟中断同样触发异常，TODO: other interrupts
+            ID_IF_exception_occur_o <= IF_exception_occur_i || 
+                                        (IF_timer_interrupt_occur_i && mie_i[`MTI] && IF_interrupt_enable_i);
+            ID_IF_exception_code_o <= IF_exception_code_i;
+            if(IF_timer_interrupt_occur_i)begin
+                ID_IF_exception_code_o <= (IF_priv_i == `PRIV_U) ? `UTI :
+                                          (IF_priv_i == `PRIV_S) ? `STI :
+                                          `MTI;
+            end
+            else begin
+                ID_IF_exception_code_o <= IF_exception_code_i;
+            end
+
         end
     end
 

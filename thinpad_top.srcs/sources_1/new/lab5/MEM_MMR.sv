@@ -41,9 +41,14 @@ module MEM_MMR(
     logic [`DATA_WIDTH-1:0] mtime[0:1];
     logic [`DATA_WIDTH-1:0] mtimecmp[0:1];
 
+    logic [`DATA_WIDTH-1:0] mtime_low_old;
     logic [`DATA_WIDTH-1:0] mtime_high_old;
+    logic [`DATA_WIDTH-1:0] mtimecmp_low_old;
     logic [`DATA_WIDTH-1:0] mtimecmp_high_old;
     
+    logic read_mtime_low_first,read_mtimecmp_low_first;
+    logic read_mtime_high_first,read_mtimecmp_high_first;
+
     typedef enum{
         IDLE,
         READ,
@@ -88,10 +93,12 @@ module MEM_MMR(
         if (rst) begin
             mtime[0] <= '0;
             mtime[1] <= '0;
-            mtimecmp[0] <= '0;
+            mtimecmp[0] <= 32'hFFFFFFFF;
             mtimecmp[1] <= 32'hFFFFFFFF;
             wbs_ack_o <= 1'b0;
             wbs_rdata_o <= '0;
+            mtime_low_old <= '0;
+            mtimecmp_low_old <= '0;
             mtime_high_old <= '0;
             mtimecmp_high_old <= '0;
             state <= IDLE;
@@ -113,18 +120,44 @@ module MEM_MMR(
                 READ: begin
                     case (wbs_addr_i)
                         `MMR_MTIME_ADDR: begin
-                            wbs_rdata_o <= mtime[0];
-                            mtime_high_old <= mtime[1];
+                            if(read_mtime_high_first)begin
+                                wbs_rdata_o <= mtime_low_old;
+                                read_mtime_high_first <= 1'b0;
+                            end else begin
+                                read_mtime_low_first <= 1'b1;
+                                wbs_rdata_o <= mtime[0];
+                                mtime_high_old <= mtime[1];
+                            end
                         end
                         `MMR_MTIME_ADDR+4: begin
-                            wbs_rdata_o <= mtime_high_old;
+                            if(read_mtime_low_first)begin
+                                wbs_rdata_o <= mtime_high_old;
+                                read_mtime_low_first <= 1'b0;
+                            end else begin
+                                read_mtime_high_first <= 1'b1;
+                                wbs_rdata_o <= mtime[1];
+                                mtime_low_old <= mtime[0];
+                            end
                         end
                         `MMR_MTIMECMP_ADDR: begin
-                            wbs_rdata_o <= mtimecmp[0];
-                            mtimecmp_high_old <= mtimecmp[1];
+                            if(read_mtimecmp_high_first)begin
+                                wbs_rdata_o <= mtimecmp_low_old;
+                                read_mtimecmp_high_first <= 1'b0;
+                            end else begin
+                                read_mtimecmp_low_first <= 1'b1;
+                                wbs_rdata_o <= mtimecmp[0];
+                                mtime_high_old <= mtime[1];
+                            end
                         end
                         `MMR_MTIMECMP_ADDR+4: begin
-                            wbs_rdata_o <= mtimecmp_high_old;
+                            if(read_mtimecmp_low_first)begin
+                                wbs_rdata_o <= mtimecmp_high_old;
+                                read_mtimecmp_low_first <= 1'b0;
+                            end else begin
+                                read_mtimecmp_high_first <= 1'b1;
+                                wbs_rdata_o <= mtimecmp[1];
+                                mtimecmp_low_old <= mtimecmp[0];
+                            end
                         end
                         default: begin
                             wbs_rdata_o <= '0;
@@ -151,7 +184,6 @@ module MEM_MMR(
                             if (wbs_sel_i[1]) mtimecmp[0][15:8] <= wbs_wdata_i[15:8];
                             if (wbs_sel_i[2]) mtimecmp[0][23:16] <= wbs_wdata_i[23:16];
                             if (wbs_sel_i[3]) mtimecmp[0][31:24] <= wbs_wdata_i[31:24];
-                            mtimecmp[1]<= 32'hffffffff;
                         end
                         `MMR_MTIMECMP_ADDR+4: begin
                             if (wbs_sel_i[0]) mtimecmp[1][7:0] <= wbs_wdata_i[7:0];

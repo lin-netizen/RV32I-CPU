@@ -3,8 +3,10 @@
 
 `define SSI 1   //Supervisor software interrupt
 `define MSI 3   //Machine software interrupt
+`define UTI 4   //User timer interrupt
 `define STI 5   //Supervisor timer interrupt
 `define MTI 7   //Machine timer interrupt
+`define UEI 8   //User external interrupt
 `define SEI 9   //Supervisor external interrupt
 `define MEI 11  //Machine external interrupt
 
