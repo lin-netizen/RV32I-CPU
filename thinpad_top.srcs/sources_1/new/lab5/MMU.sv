@@ -1,0 +1,230 @@
+`include "./include/bitwidth_def.svh"
+`include "./include/instr_addr_def.svh"
+`include "./include/csr_index.svh"
+`include "./include/exception_code.svh"
+`include "./include/vm_def.svh"
+
+module MMU
+(
+    // clock
+    input wire clk_i,
+    input wire rst_i,
+    
+    // from IM or MEM_DM
+    logic [`ADDR_WIDTH-1:0] mem_addr_i, // virtual address
+    logic [`DATA_WIDTH-1:0] mem_wdata_i, // not used
+    logic mem_we_i,
+    logic mem_cyc_i,
+    logic mem_stb_i,
+    logic [`SELECT_WIDTH-1:0] mem_sel_i,
+    logic is_request_from_mem_i, // if 1, request from IM/DM; else from cache, reserved for future use
+
+    // to arbiter
+    logic [`ADDR_WIDTH-1:0] mmu_addr_o,
+    logic [`DATA_WIDTH-1:0] mmu_wdata_o, // not used
+    logic mmu_we_o,
+    logic mmu_cyc_o,
+    logic mmu_stb_o,
+    logic [`SELECT_WIDTH-1:0] mmu_sel_o,
+
+    // from arbiter
+    logic [`DATA_WIDTH-1:0] wbm_mmu_rdata_i,
+    logic wbm_mmu_ack_i,
+
+    // to IM or MEM_DM
+    logic [`DATA_WIDTH-1:0] mmu_rdata_o,
+    logic mmu_ack_o,
+    logic mmu_page_fault_o,
+    logic [`ADDR_WIDTH-1:0] pyhsical_addr_o,
+
+    
+    logic [1:0] curr_privilege_mode_i, // from IF_IM
+    logic [`ADDR_WIDTH-1:0] satp_i // from MEM_CSR
+);
+
+    typedef enum logic [2:0] {
+        ST_IDLE,
+        ST_WALK1,
+        ST_WALK2,
+        ST_READ,
+        ST_DONE
+    } state_t;
+    state_t state, next_state;
+
+    pte_t pte;
+    satp_t satp;
+    logic [9:0] vpn1, vpn0;
+    logic [`VPN_WIDTH-1:0] vpn;
+    logic [`PPN_WIDTH-1:0] ppn;
+    logic translate_en;
+    logic page_fault_walk1, page_fault_walk2;
+
+    assign vpn1 = mem_addr_i[`VA_VPN1_HIGH:`VA_VPN1_LOW];
+    assign vpn0 = mem_addr_i[`VA_VPN0_HIGH:`VA_VPN0_LOW];
+    assign vpn = {vpn1, vpn0};
+    assign satp = satp_t'(satp_i);
+
+    assign translate_en = (satp.mode == 2'b1) && (curr_privilege_mode_i != `PRIV_M);
+    assign pte = pte_t'(wbm_mmu_rdata_i);
+    assign page_fault_walk1 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1));
+    assign page_fault_walk2 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1)) || (pte.x == 0) || (pte.u == 0 && curr_privilege_mode_i == `PRIV_U);
+
+    // state transition
+    always_ff @(posedge clk_i) begin
+        if (rst_i) begin
+            state <= ST_IDLE;
+        end else begin
+            state <= next_state;
+        end
+    end
+
+    // next state logic
+    always_comb begin
+        next_state = state;
+        case (state)
+            ST_IDLE: begin
+                if (translate_en) begin
+                    next_state = ST_WALK1;
+                end else begin
+                    next_state = ST_READ;
+                end
+            end
+            ST_WALK1: begin
+                if (wbm_mmu_ack_i) begin
+                    if (page_fault_walk1) begin
+                        next_state = ST_DONE;
+                    end else begin
+                        next_state = ST_WALK2;
+                    end
+                end
+            end
+            ST_WALK2: begin
+                if (wbm_mmu_ack_i) begin
+                    if (page_fault_walk2) begin
+                        next_state = ST_DONE;
+                    end else begin
+                        next_state = ST_READ;
+                    end
+                end
+            end
+            ST_READ: begin
+                if (wbm_mmu_ack_i) begin
+                    next_state = ST_DONE;
+                end else begin 
+                    // do nothing, wait for ack
+                end
+            end
+            ST_DONE: begin
+                next_state = ST_IDLE;
+            end
+        endcase
+    end
+
+    // output logic
+    always_ff @(posedge clk_i) begin
+        if (rst_i) begin
+            // reset all outputs
+            mmu_addr_o <= 0;
+            mmu_wdata_o <= 0;
+            mmu_we_o <= 0;
+            mmu_cyc_o <= 0;
+            mmu_stb_o <= 0;
+            mmu_sel_o <= 0;
+
+            mmu_rdata_o <= 0;
+            mmu_ack_o <= 0;
+            mmu_page_fault_o <= 0;
+            pyhsical_addr_o <= 0;
+        end else begin
+            case(state) 
+                ST_IDLE: begin
+                    if(translate_en) begin
+                        mmu_addr_o <= {satp.ppn[`PPN_WIDTH-3:0], vpn1, 2'b0}; // first level page table entry address
+                        mmu_wdata_o <= 0;
+                        mmu_we_o <= 0; // read
+                        mmu_cyc_o <= 1;
+                        mmu_stb_o <= 1;
+                        mmu_sel_o <= 4'b1111;
+                    end else begin
+                        // no translation
+                        mmu_addr_o <= mem_addr_i;
+                        mmu_wdata_o <= mem_wdata_i;
+                        mmu_we_o <= mem_we_i;
+                        mmu_cyc_o <= mem_cyc_i;
+                        mmu_stb_o <= mem_stb_i;
+                        mmu_sel_o <= mem_sel_i;
+                    end
+                end
+
+                ST_WALK1: begin
+                    if (wbm_mmu_ack_i) begin
+                        if (page_fault_walk1) begin
+                            // page fault
+                            mmu_page_fault_o <= 1;
+                            mmu_ack_o <= 1;
+                            mmu_rdata_o <= 0;
+                            pyhsical_addr_o <= 0;
+                            mmu_cyc_o <= 0;
+                            mmu_stb_o <= 0;
+                        end else begin
+                            // read second level page table entry
+                            mmu_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], vpn0, 2'b0};
+                            mmu_wdata_o <= 0;
+                            mmu_we_o <= 0; // read
+                            mmu_cyc_o <= 1;
+                            mmu_stb_o <= 1;
+                            mmu_sel_o <= 4'b1111;
+                        end
+                    end
+                end
+
+                ST_WALK2: begin
+                    if (wbm_mmu_ack_i) begin
+                        if (page_fault_walk2) begin
+                            // page fault
+                            mmu_page_fault_o <= 1;
+                            mmu_ack_o <= 1;
+                            mmu_rdata_o <= 0;
+                            pyhsical_addr_o <= 0;
+                            mmu_cyc_o <= 0;
+                            mmu_stb_o <= 0;
+                        end else begin
+                            // prepare for read
+                            mmu_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
+                            pyhsical_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
+                            mmu_wdata_o <= 0;
+                            mmu_we_o <= mem_we_i;
+                            mmu_cyc_o <= 1;
+                            mmu_stb_o <= 1;
+                            mmu_sel_o <= mem_sel_i;
+                        end
+                    end
+                end
+
+                ST_READ: begin
+                    if (wbm_mmu_ack_i) begin
+                        // read done
+                        mmu_rdata_o <= wbm_mmu_rdata_i;
+                        mmu_ack_o <= 1;
+                        mmu_page_fault_o <= 0;
+                        mmu_cyc_o <= 0;
+                        mmu_stb_o <= 0;
+                    end else begin
+                        // do nothing, wait for ack
+                    end
+                end
+
+                ST_DONE: begin
+                    // do nothing, wait for next request
+                    mmu_cyc_o <= 0;
+                    mmu_stb_o <= 0;
+                    mmu_ack_o <= 0;
+                    mmu_page_fault_o <= 0;
+                end
+
+            endcase
+        end
+    end
+
+
+endmodule
