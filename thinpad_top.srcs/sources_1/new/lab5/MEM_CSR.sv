@@ -198,7 +198,7 @@ module MEM_CSR(
                 MEM_rf_wdata_o = csr_data_r;
             end                
             default:begin
-                MEM_rf_wdata_o = MEM_alu_result_i;
+                MEM_rf_wdata_o = MEM_alu_result_i; // 非CSR指令，直接透传ALU结果
             end
         endcase
 

@@ -40,7 +40,10 @@ module PIPELINE_CTRL(
     input logic MEM_mret_i,
     input logic MEM_exception_occur_i,
     input logic MEM_EXE_exception_occur_i,
-    input logic MEM_dm_ack_i
+    input logic MEM_dm_ack_i,
+
+    // csr load-use harzard signal
+    input [`INSTR_TYPE_WIDTH-1:0] EXE_instr_type_i
 );
     logic dm_hazard;
     logic data_hazard, hazard_exe_id, hazard_mem_id, hazard_wb_id;
@@ -61,13 +64,63 @@ module PIPELINE_CTRL(
     */
     
     // load-use hazard only
-    assign data_hazard = EXE_mem_ren_i && EXE_rf_wen_i && (EXE_rf_waddr_i != 0) &&
+    assign data_hazard = (
+                            EXE_mem_ren_i || 
+                            EXE_instr_type_i == `CSRRW || EXE_instr_type_i == `CSRRS || EXE_instr_type_i == `CSRRC
+                        )
+                        && EXE_rf_wen_i && (EXE_rf_waddr_i != 0) &&
                          ((EXE_rf_waddr_i == ID_rf_addr_a_i && ID_use_rs1_i) ||
                           (EXE_rf_waddr_i == ID_rf_addr_b_i && ID_use_rs2_i));
     
     // harzard: dm > data > control > im
+    // after add exception handling and mret handling, the priority is:
+    // exception > mret > dm > data > control > im
     always_comb begin
-        if(dm_hazard) begin
+        if((MEM_exception_occur_i ) && !(IF_im_ack_i)) begin // exception occur and still fetching old instruction
+            stall_pc_o       = 1;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 1;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 0;
+            bubble_mem_wb_o  = 1;
+        end else if((MEM_exception_occur_i) && (IF_im_ack_i)) begin
+            stall_pc_o       = 0;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 0;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 1;
+            bubble_mem_wb_o  = 1;
+        end else if((MEM_mret_i) && !IF_im_ack_i) begin
+            stall_pc_o       = 1;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 1;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 0;
+            bubble_mem_wb_o  = 1;
+        end else if((MEM_mret_i) && IF_im_ack_i) begin
+            stall_pc_o       = 0;
+            stall_im_o       = 0;
+            stall_if_id_o    = 0;
+            stall_id_exe_o   = 0;
+            stall_exe_mem_o  = 0;
+
+            bubble_if_id_o   = 1;
+            bubble_id_exe_o  = 1;
+            bubble_exe_mem_o = 1;
+            bubble_mem_wb_o  = 1;
+        end else if(dm_hazard) begin
             stall_pc_o       = 1;
             stall_im_o       = 1;
             stall_if_id_o    = 1;
@@ -89,7 +142,7 @@ module PIPELINE_CTRL(
             bubble_id_exe_o  = 1;
             bubble_mem_wb_o   = 0;
             bubble_exe_mem_o = 0;
-        end else if (ID_need_branch_i && !IF_im_ack_i) begin
+        end else if (ID_need_branch_i && !IF_im_ack_i) begin // need branch but still fetching old instruction
             stall_pc_o        = 1;
             stall_im_o        = 0;
             stall_if_id_o     = 1;
@@ -101,7 +154,7 @@ module PIPELINE_CTRL(
             bubble_exe_mem_o  = 0;
             bubble_mem_wb_o   = 0;
 
-        end else if (ID_need_branch_i && IF_im_ack_i) begin
+        end else if (ID_need_branch_i && IF_im_ack_i) begin // need branch and fetched old instruction, bubble it
             stall_pc_o        = 0;
             stall_im_o        = 0;
             stall_if_id_o     = 0;
@@ -112,50 +165,7 @@ module PIPELINE_CTRL(
             bubble_id_exe_o   = 0;  
             bubble_exe_mem_o  = 0;
             bubble_mem_wb_o   = 0;
-        end else if((MEM_exception_occur_i ) && !(IF_im_ack_i)) begin
-            stall_pc_o       = 1;
-            stall_im_o       = 0;
-            stall_if_id_o    = 0;
-            stall_id_exe_o   = 0;
-            stall_exe_mem_o  = 1;
 
-            bubble_if_id_o   = 0;
-            bubble_id_exe_o  = 0;
-            bubble_exe_mem_o = 0;
-            bubble_mem_wb_o  = 0;
-        end else if((MEM_exception_occur_i) && (IF_im_ack_i)) begin
-            stall_pc_o       = 0;
-            stall_im_o       = 0;
-            stall_if_id_o    = 0;
-            stall_id_exe_o   = 0;
-            stall_exe_mem_o  = 0;
-
-            bubble_if_id_o   = 1;
-            bubble_id_exe_o  = 1;
-            bubble_exe_mem_o = 1;
-            bubble_mem_wb_o  = 1;
-        end else if((MEM_mret_i) && !IF_im_ack_i) begin
-            stall_pc_o       = 1;
-            stall_im_o       = 0;
-            stall_if_id_o    = 0;
-            stall_id_exe_o   = 0;
-            stall_exe_mem_o  = 1;
-
-            bubble_if_id_o   = 0;
-            bubble_id_exe_o  = 0;
-            bubble_exe_mem_o = 0;
-            bubble_mem_wb_o  = 0;
-        end else if((MEM_mret_i) && IF_im_ack_i) begin
-            stall_pc_o       = 0;
-            stall_im_o       = 0;
-            stall_if_id_o    = 0;
-            stall_id_exe_o   = 0;
-            stall_exe_mem_o  = 0;
-
-            bubble_if_id_o   = 1;
-            bubble_id_exe_o  = 1;
-            bubble_exe_mem_o = 1;
-            bubble_mem_wb_o  = 0;
         end else if (!IF_im_ack_i) begin
             stall_pc_o       = 1;
             stall_im_o       = 0;

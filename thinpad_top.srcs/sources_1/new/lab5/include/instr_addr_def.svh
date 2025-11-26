@@ -36,6 +36,7 @@
 `define EBREAK 27
 `define MRET 28
 `define SLTU 29
+`define SFENCE_VMA 30
 
 // ALU op
 `define ALU_OP_ADD 1

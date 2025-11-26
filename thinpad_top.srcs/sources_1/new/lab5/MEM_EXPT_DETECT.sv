@@ -33,7 +33,7 @@ module MEM_EXPT_DETECT(
 
     input logic [1:0] MEM_priv_i,
     input logic MEM_EXE_exception_occur_i,
-    input logic[`XLEN-1:0] MEM_EXE_exception_code_i,
+    input logic[`XLEN-1:0] MEM_EXE_exception_code_i, // include instruction page fault
 
     output logic MEM_exception_occur_o,
     output logic[`XLEN-1:0] MEM_exception_code_o,

@@ -14,7 +14,7 @@ module ID_BRANCH_PC(
 
     // to IF_MUX_PC
     output logic [`ADDR_WIDTH-1:0] pc_from_branch_o,
-    output logic need_branch_o, // also to CONTROLLER
+    output logic need_branch_o, // also to PIPELINE_CTRL
     // EXCEPTION
     input wire[1:0]ID_priv,
     input wire ID_decoder_exception_occur_i,

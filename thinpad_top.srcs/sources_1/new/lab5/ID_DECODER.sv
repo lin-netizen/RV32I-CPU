@@ -99,7 +99,8 @@ module ID_DECODER(
     assign ctz_error = opcode==7'b0010011 && funct3==3'b001 && funct7==7'b0110000 && rs2!=5'b00001; // rs2 should be x1 for CTZ
 
     assign priv_error = (ID_priv == `PRIV_U && opcode == 7'b1110011 &&  (funct3==3'b010 || funct3 == 3'b001 || funct3 == 3'b011)) // CSR instructions in user mode
-                        || (ID_priv == `PRIV_U && opcode == 7'b1110011 && instr_i[31:12]==12'h302);  // MRET in user mode
+                        || (ID_priv == `PRIV_U && opcode == 7'b1110011 && instr_i[31:12]==12'h302)  // MRET in user mode
+                        || (ID_priv == `PRIV_U && opcode == 7'b1110011 && funct3==3'b000 && funct7==7'b0001001); // SFENCE.VMA in user mode
 
     assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | func7_error | priv_error | ctz_error);
     
@@ -400,7 +401,7 @@ module ID_DECODER(
                     rf_addr_a_o = 0;
                     rf_addr_b_o = 0;
                     use_rs1_o = 0;  // use pc
-                    use_rs2_o = 0; 
+                    use_rs2_o = 0;  
 
                     instr_type_o = `JAL;
                     // sign-extend and shift left 1
@@ -418,31 +419,51 @@ module ID_DECODER(
                     ID_csr_addr_o = 12'b0;
                 end
                 //I-type:CSRRW,CSRRS,CSRRC & ECALL/EBREAK & mret
+                // SFENCE.VMA
                 7'b1110011:begin
                     ID_csr_addr_o = instr_i[31:20];
                     // ECALL, EBREAK, MRET
                     case(funct3)
                         3'b000:begin
-                            
-                            rf_addr_a_o = 0;
-                            rf_addr_b_o = 0;
-                            use_rs1_o = 0;
-                            use_rs2_o = 0;
+                            // SFENCE.VMA
+                            if(funct7 == 7'b0001001) begin
+                                // currently treat SFENCE.VMA as NOP
+                                rf_addr_a_o = 0;
+                                rf_addr_b_o = 0;
+                                use_rs1_o = 1; // use rs1
+                                use_rs2_o = 1; // use rs2
+                                instr_type_o = `SFENCE_VMA;
+                                imm_o = 0; // not used
+                                alu_op_o = `ALU_OP_ADD;
+                                ID_mem_ren_o = 0;
+                                ID_mem_wen_o = 0;
+                                ID_mem_signext_o = 0;
+                                ID_mem_width_o = 0;
+                                ID_mem_mux_o = `ALU_RESULT;
 
-                            imm_o = {20'b0,instr_i[31:20]};
-                            instr_type_o = (instr_i[31:20]==12'b001100000010)? `MRET:
-                                         (instr_i[31:20]==12'b000000000001)? `EBREAK:`ECALL;
+                                ID_rf_wen_o = 0;
+                                ID_rf_waddr_o = 0;
+                            end else begin
+                                rf_addr_a_o = 0;
+                                rf_addr_b_o = 0;
+                                use_rs1_o = 0;
+                                use_rs2_o = 0;
 
-                            alu_op_o = `ALU_OP_ADD;
+                                imm_o = {20'b0,instr_i[31:20]};
+                                instr_type_o = (instr_i[31:20]==12'b001100000010)? `MRET:
+                                            (instr_i[31:20]==12'b000000000001)? `EBREAK:`ECALL;
 
-                            ID_mem_ren_o = 0;
-                            ID_mem_wen_o = 0;
-                            ID_mem_signext_o = 0;
-                            ID_mem_width_o = 0;
-                            ID_mem_mux_o = 0;
+                                alu_op_o = `ALU_OP_ADD;
 
-                            ID_rf_wen_o = 0;
-                            ID_rf_waddr_o = 0;
+                                ID_mem_ren_o = 0;
+                                ID_mem_wen_o = 0;
+                                ID_mem_signext_o = 0;
+                                ID_mem_width_o = 0;
+                                ID_mem_mux_o = 0;
+
+                                ID_rf_wen_o = 0;
+                                ID_rf_waddr_o = 0;
+                            end
                         end
                         //CSRRW,CSRRS,CSRRC
                         3'b001,

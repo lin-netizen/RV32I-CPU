@@ -704,7 +704,9 @@ module thinpad_top (
       .MEM_mret_i(mret_signal),
       .MEM_exception_occur_i(MEM_exception_occur),
       .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur),
-      .MEM_dm_ack_i(MEM_DM_ack)
+      .MEM_dm_ack_i(MEM_DM_ack),
+      
+      .EXE_instr_type_i(EXE_instr_type)// csr load-use harzard
   );
 
   // arbiter output signals
