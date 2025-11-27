@@ -131,8 +131,10 @@ module thinpad_top (
   logic [1:0] MEM_priv;
   logic MEM_exception_occur;
   logic MEM_EXE_exception_occur;
+  logic [`XLEN-1:0] MEM_EXE_exception_addr;
   logic [`XLEN-1:0] MEM_EXE_exception_code;
   logic[`XLEN-1:0] MEM_exception_code;
+  logic[`XLEN-1:0] MEM_exception_addr;
   logic[`XLEN-1:0] mtvec;
   logic[`XLEN-1:0] mie;
   logic[`XLEN-1:0] mstatus;
@@ -140,6 +142,9 @@ module thinpad_top (
   logic[`XLEN-1:0] mscratch;
   logic[`XLEN-1:0] mcause;
   logic[`XLEN-1:0] mepc;
+  logic[`XLEN-1:0] mtval;
+  logic[`XLEN-1:0] MEM_satp;
+  logic[`XLEN-1:0] IF_satp;
   
   logic interrupt_enabled;
   logic ID_interrupt_enable;
@@ -173,6 +178,21 @@ module thinpad_top (
   logic IF_exception_occur;
   logic[1:0] IF_priv;
   logic[`XLEN-1:0] IF_exception_code;
+  logic[`ADDR_WIDTH-1:0] IF_exception_addr; // used for mtval
+  // IF_MMU signals
+  logic [`ADDR_WIDTH-1:0] IF_mmu_addr;
+  logic [`DATA_WIDTH-1:0] IF_mmu_wdata;
+  logic [`DATA_WIDTH-1:0] IF_mmu_rdata;
+  logic IF_mmu_we;
+  logic IF_mmu_cyc;
+  logic IF_mmu_stb;
+  logic IF_mmu_ack;
+  logic [`SEL_WIDTH-1:0] IF_mmu_sel;
+  logic IF_mmu_page_fault;
+  logic [`ADDR_WIDTH-1:0] IF_mmu_physical_addr;
+  logic [`DATA_WIDTH-1:0] IF_mmu_wbm_rdata;
+  logic IF_mmu_wbm_ack;
+  logic IF_mmu_page_fault;
 
   IF_MUX_PC mod_IF_MUX_PC (
       .pc_i(IF_pc),
@@ -208,8 +228,8 @@ module thinpad_top (
       .wbm_sel_im_o(IF_wbm_im_sel),
       .wbm_cyc_im_o(IF_wbm_im_cyc),
       .wbm_stb_im_o(IF_wbm_im_stb),
-      .wbm_rdata_im_i(IF_wbm_im_rdata),
-      .wbm_ack_im_i(IF_wbm_im_ack),
+      .wbm_rdata_im_i(IF_mmu_rdata),
+      .wbm_ack_im_i(IF_mmu_ack),
 
       // result
       .fetch_data_o(IF_inst),
@@ -223,8 +243,42 @@ module thinpad_top (
       .IF_priv_o(IF_priv),
       .IF_exception_occur_o(IF_exception_occur),
       .IF_exception_code_o(IF_exception_code),
-      .interrupt_enable_i(interrupt_enabled)
+      .interrupt_enable_i(interrupt_enabled),
+      .IF_exception_addr_o(IF_exception_addr), // for mtval
+
+      .IF_mmu_page_fault_i(IF_mmu_page_fault)
   );
+
+  MMU mod_IF_MMU (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+      // from IF_IM
+      .mem_addr_i(IF_wbm_im_addr),
+      .mem_wdata_i(IF_wbm_im_wdata),
+      .mem_we_i(IF_wbm_im_we),
+      .mem_cyc_i(IF_wbm_im_cyc),
+      .mem_stb_i(IF_wbm_im_stb),
+      .mem_sel_i(IF_wbm_im_sel),
+      .is_request_from_mem_i(1), // currently not used
+      // to arbiter
+      .mmu_addr_o(IF_mmu_addr),
+      .mmu_wdata_o(IF_mmu_wdata),
+      .mmu_we_o(IF_mmu_we),
+      .mmu_cyc_o(IF_mmu_cyc),
+      .mmu_stb_o(IF_mmu_stb),
+      .mmu_sel_o(IF_mmu_sel),
+      // from arbiter
+      .wbm_mmu_rdata_i(IF_mmu_wbm_rdata),
+      .wbm_mmu_ack_i(IF_mmu_wbm_ack),
+      // to IF_IM
+      .mmu_rdata_o(IF_mmu_rdata),
+      .mmu_ack_o(IF_mmu_ack),
+      .mmu_page_fault_o(IF_mmu_page_fault),
+      .physical_addr_o(IF_mmu_physical_addr),
+
+      .curr_privilege_mode_i(IF_priv),
+      .satp_i(IF_satp)
+  )
 
     // IF_ID signals
     logic [`DATA_WIDTH-1:0] ID_instr;
@@ -233,11 +287,14 @@ module thinpad_top (
     logic ID_exception_occur;
     logic ID_IF_exception_occur;
     logic[`XLEN-1:0] ID_IF_exception_code;
+    logic [`XLEN-1:0] ID_IF_exception_addr;
     logic[1:0] ID_priv;
     logic[`XLEN-1:0] ID_exception_code;
+    logic [`XLEN-1:0] ID_exception_addr;
 
     logic ID_decode_exception_occur;
     logic[`XLEN-1:0] ID_decode_exception_code;
+    logic[`XLEN-1:0] ID_decode_exception_addr;
   
   IF_ID_REG mod_IF_ID_REG (
         .clk_i(sys_clk),
@@ -254,9 +311,11 @@ module thinpad_top (
         .IF_exception_occur_i(IF_exception_occur),
         .IF_priv_i(IF_priv),
         .IF_exception_code_i(IF_exception_code),
+        .IF_exception_addr_i(IF_exception_addr),
         .ID_IF_exception_occur_o(ID_IF_exception_occur),
         .ID_priv_o(ID_priv),
         .ID_IF_exception_code_o(ID_IF_exception_code),
+        .ID_IF_exception_addr_o(ID_IF_exception_addr),
         .IF_interrupt_enable_i(interrupt_enabled),
         .ID_interrupt_enable_o(ID_interrupt_enable),
 
@@ -301,6 +360,7 @@ module thinpad_top (
 
   ID_DECODER mod_ID_DECODER (
       .instr_i(ID_instr),
+      .ID_pc_i(ID_pc),
 
       .rf_addr_a_o(ID_rf_raddr_a),
       .rf_addr_b_o(ID_rf_raddr_b),
@@ -328,8 +388,10 @@ module thinpad_top (
       .ID_priv(ID_priv),
       .ID_IF_exception_occur_i(ID_IF_exception_occur),
       .ID_IF_exception_code_i(ID_IF_exception_code),
+      .ID_IF_exception_addr_i(ID_IF_exception_addr),
       .ID_exception_occur_o(ID_decode_exception_occur),
       .ID_exception_code_o(ID_decode_exception_code),
+      .ID_exception_addr_o(ID_decode_exception_addr),
       .interrupt_enable_i(ID_interrupt_enable)
   );
 
@@ -367,10 +429,12 @@ module thinpad_top (
 
       .ID_decoder_exception_occur_i(ID_decode_exception_occur),
       .ID_decoder_exception_code_i(ID_decode_exception_code),
+      .ID_decoder_exception_addr_i(ID_decode_exception_addr),
       .ID_priv(ID_priv),
       .interrupt_enable_i(ID_interrupt_enable),
       .ID_branch_exception_occur_o(ID_exception_occur),
-      .ID_branch_exception_code_o(ID_exception_code)
+      .ID_branch_exception_code_o(ID_exception_code),
+      .ID_branch_exception_addr_o(ID_exception_addr)
   );
 
   ID_MUX_OP_A mod_ID_MUX_OP_A (
@@ -413,6 +477,7 @@ module thinpad_top (
   logic [1:0] EXE_priv;
   logic EXE_exception_occur;
   logic [`XLEN-1:0] EXE_exception_code;
+  logic [`XLEN-1:0] EXE_exception_addr;
 
   ID_EXE_REG mod_ID_EXE_REG (
       .clk_i(sys_clk),
@@ -463,10 +528,12 @@ module thinpad_top (
       .ID_priv_i(ID_priv),
       .ID_exception_occur_i(ID_exception_occur),
       .ID_exception_code_i(ID_exception_code),
+      .ID_exception_addr_i(ID_exception_addr),
 
       .EXE_priv_o(EXE_priv),
       .EXE_exception_occur_o(EXE_exception_occur),
       .EXE_exception_code_o(EXE_exception_code),
+      .EXE_exception_addr_o(EXE_exception_addr),
 
       .ID_interrupt_enable_i(ID_interrupt_enable),
       .EXE_interrupt_enable_o(EXE_interrupt_enable)
@@ -502,6 +569,7 @@ module thinpad_top (
   
   // DEBUG
   // assign MEM_exception_code = 32'b0;
+
   
   EXE_MEM_REG mod_EXE_MEM_REG (
       .clk_i(sys_clk),
@@ -546,14 +614,40 @@ module thinpad_top (
       .EXE_priv_i(EXE_priv),
       .EXE_exception_occur_i(EXE_exception_occur),
       .EXE_exception_code_i(EXE_exception_code),
+      .EXE_exception_addr_i(EXE_exception_addr),
 
       .MEM_priv_o(MEM_priv),
       .MEM_EXE_exception_occur_o(MEM_EXE_exception_occur),
       .MEM_EXE_exception_code_o(MEM_EXE_exception_code),
+      .MEM_EXE_exception_addr_o(MEM_EXE_exception_addr),
 
       .EXE_interrupt_enable_i(EXE_interrupt_enable),
       .MEM_interrupt_enable_o(MEM_interrupt_enable)
   );
+
+
+  IF_SATP mod_IF_SATP (
+      // from EXE_MEM_REG
+      .MEM_instr_type_i(MEM_instr_type),
+      .MEM_csr_addr_i(MEM_csr_addr),
+      .MEM_rs1_i(MEM_alu_result),
+      // from ID_EXE_REG
+      .EXE_instr_type_i(EXE_instr_type),
+      .EXE_csr_addr_i(EXE_csr_addr),
+      .EXE_rs1_i(EXE_alu_op_a),
+      // from ID stage
+      .ID_instr_type_i(ID_instr_type),
+      .ID_csr_addr_i(ID_csr_addr),
+      .ID_rs1_i(ID_alu_op_a),
+
+      .MEM_satp_i(MEM_satp),
+      .IF_satp_o(IF_satp)
+  );
+
+
+  // MEM_DM page fault signals
+  logic MEM_DM_load_page_fault;
+  logic MEM_DM_store_page_fault;
 
   MEM_EXPT_DETECT mod_MEM_EXCEPTION_DETECTOR(
     .alu_result_i(MEM_alu_result),
@@ -565,9 +659,14 @@ module thinpad_top (
     .MEM_priv_i(MEM_priv),
     .MEM_EXE_exception_occur_i(MEM_EXE_exception_occur),
     .MEM_EXE_exception_code_i(MEM_EXE_exception_code),
+    .MEM_EXE_exception_addr_i(MEM_EXE_exception_addr),
+    // DM page fault inputs
+    .DM_load_page_fault_i(MEM_DM_load_page_fault),
+    .DM_store_page_fault_i(MEM_DM_store_page_fault),
 
     .MEM_exception_occur_o(MEM_exception_occur),
     .MEM_exception_code_o(MEM_exception_code),
+    .MEM_exception_addr_o(MEM_exception_addr),
 
     .interrupt_enable_i(MEM_interrupt_enable)
   );
@@ -586,6 +685,20 @@ module thinpad_top (
   // for WB
   logic [`DATA_WIDTH-1:0] MEM_rf_wdata;
   logic [`DATA_WIDTH-1:0] MEM_CSR_rf_wdata;
+  // for DM_MMU
+  logic [`ADDR_WIDTH-1:0] MEM_mmu_addr;
+  logic [`DATA_WIDTH-1:0] MEM_mmu_wdata;
+  logic MEM_mmu_we;
+  logic MEM_mmu_cyc;
+  logic MEM_mmu_stb;
+  logic [`SEL_WIDTH-1:0] MEM_mmu_sel;
+  logic [`DATA_WIDTH-1:0] MEM_mmu_rdata;
+  logic MEM_mmu_ack;
+  logic MEM_mmu_page_fault;
+  logic [`ADDR_WIDTH-1:0] MEM_mmu_physical_addr;
+  logic [`DATA_WIDTH-1:0] MEM_mmu_wbm_rdata;
+  logic MEM_mmu_wbm_ack;
+
   MEM_DM mod_MEM_DM (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -598,21 +711,52 @@ module thinpad_top (
       .mem_width_i(MEM_mem_width),
       .mem_wdata_i(MEM_mem_wdata),
 
-      .wbm_data_dm_i(MEM_wbm_dm_rdata),
+      .wbm_data_dm_i(MEM_mmu_rdata),
       .wbm_addr_dm_o(MEM_wbm_dm_addr),
       .wbm_data_dm_o(MEM_wbm_dm_wdata),
       .wbm_we_dm_o(MEM_wbm_dm_we),
       .wbm_sel_dm_o(MEM_wbm_dm_sel),
       .wbm_cyc_dm_o(MEM_wbm_dm_cyc),
       .wbm_stb_dm_o(MEM_wbm_dm_stb),
-      .wbm_ack_dm_i(MEM_wbm_dm_ack),
+      .wbm_ack_dm_i(MEM_mmu_ack),
 
       .mem_rdata_o(MEM_DM_rdata),
       .mem_ack_o(MEM_DM_ack),
 
       .exception_occur_i(MEM_exception_occur),
-      .IF_im_ack_i(IF_im_ack)
+      .IF_im_ack_i(IF_im_ack),
+
+      .DM_mmu_page_fault_i(MEM_mmu_page_fault),
+      .DM_load_page_fault_o(MEM_DM_load_page_fault),
+      .DM_store_page_fault_o(MEM_DM_store_page_fault)
   );
+
+  MMU mod_DM_MMU (
+    .clk_i(sys_clk),
+    .rst_i(sys_rst),
+    .mem_addr_i(MEM_wbm_dm_addr),
+    .mem_wdata_i(MEM_wbm_dm_wdata),
+    .mem_we_i(MEM_wbm_dm_we),
+    .mem_cyc_i(MEM_wbm_dm_cyc),
+    .mem_stb_i(MEM_wbm_dm_stb),
+    .mem_sel_i(MEM_wbm_dm_sel),
+    .is_request_from_mem_i(1), // currently not used
+    .mmu_addr_o(MEM_mmu_addr),
+    .mmu_wdata_o(MEM_mmu_wdata),
+    .mmu_we_o(MEM_mmu_we),
+    .mmu_cyc_o(MEM_mmu_cyc),
+    .mmu_stb_o(MEM_mmu_stb),
+    .mmu_sel_o(MEM_mmu_sel),
+    .wbm_mmu_rdata_i(MEM_mmu_wbm_rdata),
+    .wbm_mmu_ack_i(MEM_mmu_wbm_ack),
+    .mmu_rdata_o(MEM_mmu_rdata),
+    .mmu_ack_o(MEM_mmu_ack),
+    .mmu_page_fault_o(MEM_mmu_page_fault),
+    .physical_addr_o(MEM_mmu_physical_addr),
+    .curr_privilege_mode_i(MEM_priv),
+    .satp_i(MEM_satp)
+  )
+
     //VER2:CSR_INSTR
   MEM_CSR CSR_HANDLER(
     .clk(sys_clk),
@@ -627,6 +771,7 @@ module thinpad_top (
 
     .exception_handle_i(MEM_exception_occur),
     .exception_code_i(MEM_exception_code),
+    .exception_addr_i(MEM_exception_addr),
     .exception_pc_i(MEM_pc),
 
     .CSR_mtvec_o(mtvec),
@@ -636,6 +781,7 @@ module thinpad_top (
     .CSR_mstatus_o(mstatus),
     .CSR_mip_o(mip),
     .CSR_mie_o(mie),
+    .CSR_satp_o(MEM_satp), // virtual memory support
 
     .exception_handler_pc_o(exception_handler_pc),
 
@@ -735,26 +881,26 @@ module thinpad_top (
       .rst(sys_rst),
 
       // master 1: MEM_DM
-      .wbm0_adr_i(MEM_wbm_dm_addr),
-      .wbm0_dat_i(MEM_wbm_dm_wdata),
-      .wbm0_dat_o(MEM_wbm_dm_rdata),
-      .wbm0_we_i(MEM_wbm_dm_we),
-      .wbm0_sel_i(MEM_wbm_dm_sel),
-      .wbm0_cyc_i(MEM_wbm_dm_cyc),
-      .wbm0_stb_i(MEM_wbm_dm_stb),
-      .wbm0_ack_o(MEM_wbm_dm_ack),
+      .wbm0_adr_i(MEM_mmu_addr),
+      .wbm0_dat_i(MEM_mmu_wdata),
+      .wbm0_dat_o(MEM_mmu_wbm_rdata),
+      .wbm0_we_i(MEM_mmu_we),
+      .wbm0_sel_i(MEM_mmu_sel),
+      .wbm0_cyc_i(MEM_mmu_cyc),
+      .wbm0_stb_i(MEM_mmu_stb),
+      .wbm0_ack_o(MEM_mmu_wbm_ack),
       .wbm0_err_o(), // not used
       .wbm0_rty_o(), // not used
 
       // master 2: IF_IM
-      .wbm1_adr_i(IF_wbm_im_addr),
-      .wbm1_dat_i(IF_wbm_im_wdata),
-      .wbm1_dat_o(IF_wbm_im_rdata),
-      .wbm1_we_i(IF_wbm_im_we),
-      .wbm1_sel_i(IF_wbm_im_sel),
-      .wbm1_cyc_i(IF_wbm_im_cyc),
-      .wbm1_stb_i(IF_wbm_im_stb),
-      .wbm1_ack_o(IF_wbm_im_ack),
+      .wbm1_adr_i(IF_mmu_addr),
+      .wbm1_dat_i(IF_mmu_wdata),
+      .wbm1_dat_o(IF_mmu_wbm_rdata),
+      .wbm1_we_i(IF_mmu_we),
+      .wbm1_sel_i(IF_mmu_sel),
+      .wbm1_cyc_i(IF_mmu_cyc),
+      .wbm1_stb_i(IF_mmu_stb),
+      .wbm1_ack_o(IF_mmu_wbm_ack),
       .wbm1_err_o(), // not used
       .wbm1_rty_o(), // not used
 

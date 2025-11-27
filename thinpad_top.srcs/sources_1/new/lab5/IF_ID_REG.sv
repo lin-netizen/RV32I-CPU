@@ -24,10 +24,12 @@ module IF_ID_REG(
     input wire[1:0] IF_priv_i,
     input wire IF_exception_occur_i,
     input wire[`XLEN-1:0] IF_exception_code_i,
+    input wire [`XLEN-1:0] IF_exception_addr_i, // for mtval
 
     output logic[1:0] ID_priv_o,
     output logic ID_IF_exception_occur_o,
     output logic[`XLEN-1:0] ID_IF_exception_code_o,
+    output logic[`XLEN-1:0] ID_IF_exception_addr_o, // for mtval
     
     input logic IF_interrupt_enable_i,
     output logic ID_interrupt_enable_o,
@@ -44,6 +46,7 @@ module IF_ID_REG(
             ID_priv_o <= `PRIV_M;
             ID_IF_exception_occur_o <= 0;
             ID_IF_exception_code_o <= 0;
+            ID_IF_exception_addr_o <= 0;
             ID_interrupt_enable_o <= 1;
         end
         else if (stall_if_id_i) begin
@@ -54,6 +57,7 @@ module IF_ID_REG(
             ID_priv_o <= ID_priv_o;
             ID_IF_exception_occur_o <= 0;
             ID_IF_exception_code_o <= 0;
+            ID_IF_exception_addr_o <= 0;
             ID_interrupt_enable_o <= 1;
         end
         else begin
@@ -66,6 +70,7 @@ module IF_ID_REG(
             ID_IF_exception_occur_o <= IF_exception_occur_i || 
                                         (IF_timer_interrupt_occur_i && mie_i[`MTI] && IF_interrupt_enable_i);
             ID_IF_exception_code_o <= IF_exception_code_i;
+            ID_IF_exception_addr_o <= IF_exception_addr_i;
             if(IF_timer_interrupt_occur_i)begin
                 ID_IF_exception_code_o <= (IF_priv_i == `PRIV_U) ? `UTI :
                                           (IF_priv_i == `PRIV_S) ? `STI :

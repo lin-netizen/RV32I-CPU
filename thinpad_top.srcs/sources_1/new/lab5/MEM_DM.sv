@@ -27,7 +27,13 @@ module MEM_DM(
     output logic mem_ack_o,
 
     input logic exception_occur_i,
-    input logic IF_im_ack_i
+    input logic IF_im_ack_i,
+
+    // from DM_MMU
+    input logic DM_mmu_page_fault_i,
+    // to DM_MMU
+    output logic DM_load_page_fault_o,
+    output logic DM_store_page_fault_o
 );
 
     typedef enum logic [4:0] {
@@ -71,12 +77,20 @@ module MEM_DM(
             end
             ST_READ_ACTION: begin
                 if (wbm_ack_dm_i) begin
-                    next_state = ST_DONE;
+                    if (DM_mmu_page_fault_i) begin
+                        next_state = ST_EXCEPTION_OCCUR;
+                    end else begin
+                        next_state = ST_DONE;
+                    end
                 end
             end
             ST_WRITE_ACTION: begin
                 if (wbm_ack_dm_i) begin
-                    next_state = ST_DONE;
+                    if (DM_mmu_page_fault_i) begin
+                        next_state = ST_EXCEPTION_OCCUR;
+                    end else begin
+                        next_state = ST_DONE;
+                    end
                 end
             end
             ST_DONE: begin
@@ -84,7 +98,7 @@ module MEM_DM(
             end
             ST_EXCEPTION_OCCUR: begin
                 if(IF_im_ack_i)begin
-                   next_state = ST_DONE;                
+                   next_state = ST_IDLE;            
                 end
             end
             default: begin
@@ -103,6 +117,8 @@ module MEM_DM(
             wbm_stb_dm_o <= 1'b0;
             mem_rdata_o <= '0;
             mem_ack_o <= 1'b0;
+            DM_load_page_fault_o <= 1'b0;
+            DM_store_page_fault_o <= 1'b0;
         end else begin
             case(state) 
                 ST_IDLE: begin
@@ -158,56 +174,78 @@ module MEM_DM(
 
                 ST_READ_ACTION: begin
                     if(wbm_ack_dm_i) begin
-                        mem_ack_o <= 1'b1;
-                        // read data
-                        case(mem_width_i)
-                            3'b001: begin
-                                // byte
-                                case(wbm_sel_dm_o)
-                                    4'b0001: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[7] : 1'b0}}, wbm_data_dm_i[7:0]};
-                                    4'b0010: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[15] : 1'b0}}, wbm_data_dm_i[15:8]};
-                                    4'b0100: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[23] : 1'b0}}, wbm_data_dm_i[23:16]};
-                                    4'b1000: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[31] : 1'b0}}, wbm_data_dm_i[31:24]};
-                                    default: mem_rdata_o <= '0;
-                                endcase
-                            end
-                            3'b010: begin
-                                // halfword
-                                if(wbm_sel_dm_o == 4'b0011) begin
-                                    mem_rdata_o <= {{16{mem_signext_i ? wbm_data_dm_i[15] : 1'b0}}, wbm_data_dm_i[15:0]};
-                                end else begin
+                        if (DM_mmu_page_fault_i) begin
+                            // page fault
+                            mem_ack_o <= 1'b1;
+                            DM_load_page_fault_o <= 1'b1;
+                            DM_store_page_fault_o <= 1'b0;
+                            wbm_cyc_dm_o <= 1'b0;
+                            wbm_stb_dm_o <= 1'b0;
+                            mem_rdata_o <= '0;
+                        end else begin
+                            mem_ack_o <= 1'b1;
+                            // read data
+                            case(mem_width_i)
+                                3'b001: begin
+                                    // byte
+                                    case(wbm_sel_dm_o)
+                                        4'b0001: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[7] : 1'b0}}, wbm_data_dm_i[7:0]};
+                                        4'b0010: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[15] : 1'b0}}, wbm_data_dm_i[15:8]};
+                                        4'b0100: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[23] : 1'b0}}, wbm_data_dm_i[23:16]};
+                                        4'b1000: mem_rdata_o <= {{24{mem_signext_i ? wbm_data_dm_i[31] : 1'b0}}, wbm_data_dm_i[31:24]};
+                                        default: mem_rdata_o <= '0;
+                                    endcase
                                 end
-                            end
-                            3'b011: begin
-                                // three bytes
-                                if(wbm_sel_dm_o == 4'b0111) begin
-                                    mem_rdata_o <= {{8{mem_signext_i ? wbm_data_dm_i[23] : 1'b0}}, wbm_data_dm_i[23:0]};
-                                end else begin
+                                3'b010: begin
+                                    // halfword
+                                    if(wbm_sel_dm_o == 4'b0011) begin
+                                        mem_rdata_o <= {{16{mem_signext_i ? wbm_data_dm_i[15] : 1'b0}}, wbm_data_dm_i[15:0]};
+                                    end else begin
+                                    end
                                 end
-                            end
-                            3'b100: begin
-                                // word
-                                mem_rdata_o <= wbm_data_dm_i;
-                            end
-                            default: mem_rdata_o <= wbm_data_dm_i;
-                        endcase
-                        wbm_cyc_dm_o <= 1'b0;
-                        wbm_stb_dm_o <= 1'b0;
+                                3'b011: begin
+                                    // three bytes
+                                    if(wbm_sel_dm_o == 4'b0111) begin
+                                        mem_rdata_o <= {{8{mem_signext_i ? wbm_data_dm_i[23] : 1'b0}}, wbm_data_dm_i[23:0]};
+                                    end else begin
+                                    end
+                                end
+                                3'b100: begin
+                                    // word
+                                    mem_rdata_o <= wbm_data_dm_i;
+                                end
+                                default: mem_rdata_o <= wbm_data_dm_i;
+                            endcase
+                            wbm_cyc_dm_o <= 1'b0;
+                            wbm_stb_dm_o <= 1'b0;
+                        end
                     end else begin
                     end
                 end
 
                 ST_WRITE_ACTION: begin
                     if(wbm_ack_dm_i) begin
-                        mem_ack_o <= 1'b1;
-                        wbm_cyc_dm_o <= 1'b0;
-                        wbm_stb_dm_o <= 1'b0;
+                        if( DM_mmu_page_fault_i) begin
+                            // page fault
+                            mem_ack_o <= 1'b1;
+                            DM_load_page_fault_o <= 1'b0;
+                            DM_store_page_fault_o <= 1'b1;
+                            wbm_cyc_dm_o <= 1'b0;
+                            wbm_stb_dm_o <= 1'b0;
+                        end else begin
+                            mem_ack_o <= 1'b1;
+                            wbm_cyc_dm_o <= 1'b0;
+                            wbm_stb_dm_o <= 1'b0;
+                        end
                     end else begin
                     end
                 end
                 ST_EXCEPTION_OCCUR: begin
                     if(IF_im_ack_i)begin
-                    mem_ack_o <= 1'b1;
+                        mem_ack_o <= 1'b0;
+                        DM_load_page_fault_o <= 1'b0;
+                        DM_store_page_fault_o <= 1'b0;
+                    end else begin
                     end
                 end
                 ST_DONE: begin

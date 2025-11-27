@@ -1,5 +1,14 @@
 # ver3
-## 新增csr load-use hazard的检测逻辑
+## IF_IM 修改
+修改状态机如下：
+1. ST_IDLE：
+   如果IF_exception_occur_o（不包括page fault）为1，设置fetch_data_o<=`INSTR_NOP, fetch_addr_o<=0，wbm_cyc_im_o <= 0, wbm_stb_im_o <= 0 ，保存错误地址，进入ST_DONE
+2. ST_READ：
+   如果IF_mmu_page_fault_i为1，设置page_fault_flag=1，fetch_data_o<=`INSTR_NOP, fetch_addr_o<=0，wbm_cyc_im_o <= 0, wbm_stb_im_o <= 0 ，保存错误地址，进入ST_DONE
+
+## MEM 段异常发生推演
+1. 假如MEM段之前发生异常，MEM发生出了page fault以外的异常，MEM_EXPT_DETECT会把MEM_exception_occur置1,这个时候MEM阶段的指令可能是访存指令也可能不是，如果不是，不影响MEM_DM，如果是，那么DM会进入ST_EXCEPTION_OCCUR，然后等待IF_im_ack(旧的错误指令取完了，下一个周期IM取新的指令and转移到DONE,下一个周期再转移到IDLE---或者直接从**ST_EXCEPTION_OCCUR转移到IDLE**)再转移到DONE,**这里需要考虑mem_ack是否需要设置为1防止阻塞流水线，但是我们把异常处理的跳转优先级放在了dm_hazard之前，可能不需要处理**，MEM_CSR通过组合逻辑就可以得到exception_handler_pc，IF_MUX_PC通过组合逻辑得到pc_from_mux,下一次pc就变成这个，通过PIPELINE_CTRL控制流水线冲刷。从发生异常花一个周期进行异常相关寄存器写入。
+2. 假如MEM段之前没有发生异常，MEM段的指令是访存指令，这时候如果发生了page fault，我们还是将DM状态转移到ST_EXCEPTION_OCCUR，等待IF_im_ack，并且增加错误信息输出到MEM_EXPT_DETECT，这个时候MEM_EXPT_DETECT会把MEM_exception_occur置1，然后同上推理，DM等待IF_im_ack，然后清除page fault转移到IDLE
 ## 几个测例的地址
 1:80001000 <UTEST_SIMPLE>:
 2:80001008 <UTEST_1PTB>:
@@ -102,33 +111,12 @@ sv32 MODE = 1
 5. ST_DONE：
    回到ST_IDLE，设置IF_mmu_ack_o=0，IF_mmu_page_fault_o=0
 
-## IF_IM的修改
-1. 增加有关page fault的输出信号
-   - logic IF_mmu_page_fault_i;
-
-2. 输出异常相关信息
-   - logic [`ADDR_WIDTH-1:0] IF_excp_addr_o;
-   - logic [3:0] IF_excp_type_o;
-
-3. 是否已经开始异常处理，也就是是否读到了异常处理程序的地址
-   - logic IF_jump_to_excp_instr_i;
-
-增加寄存器IF_is_page_fault
-
-* 修改状态机：
-  如果IF_jump_to_excp_instr_i=1，说明已经跳转到异常处理程序了，清除IF_is_page_fault
-  1. ST_IDLE：
-    1. 如果IF_is_page_fault=1，stb/cyc=0 什么也不做，这里需要ack=1，以便异常能继续流到后面的阶段被处理
-    2. 否则正常请求
-  2. ST_READ:
-    1. IF_mmu_page_fault_i=0 && wbm_mmu_ack_i=1，正常返回数据
-    2. IF_mmu_page_fault_i=1 && wbm_mmu_ack_i=1，设置IF_is_page_fault=1，设置IF_excp_addr_o=IF_im_addr_i，IF_excp_type_o=4'b1100，进入ST_DONE
 
 ## MMU
 在不改变上述逻辑，只改变模块中相关信号名称使得对IF_MMU和DM_MMU通用
 
 ## 冲突处理
-1. csr: 对于DM_MMU,satp就是MEM阶段的值，对于IF_MMU,需要在IF阶段就获取satp的值，但是ID或者EXE或者MEM阶段可能会修改satp寄存器的值，所以需要从MEM阶段将satp逐步传递到IF阶段
+1. csr: 对于DM_MMU,satp就是MEM阶段的值，对于IF_MMU,需要在IF阶段就获取satp的值，但是ID或者EXE或者MEM阶段可能会修改satp寄存器的值，所以需要从MEM阶段将satp逐步传递到IF阶段,**新增IF_SATP模块**
 2. ID阶段发生跳转这个时候可能和异常处理的跳转冲突，因为MEM阶段的指令本来就要比ID阶段的指令早执行完，所以优先考虑MEM阶段的跳转信号，**这个处理需要修改IF_MUX_PC和PIPELINE_CTRL模块，将mret 和 异常跳转信号优先级调到最高**
 
 ## TLB

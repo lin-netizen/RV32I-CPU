@@ -36,6 +36,7 @@ module MEM_CSR(
     // 来自控制器的异常处理信息
     input wire exception_handle_i,
     input wire [`XLEN-1:0]exception_code_i,
+    input wire [`XLEN-1:0]exception_addr_i,
     input wire [`ADDR_WIDTH-1:0] exception_pc_i, 
 
     output reg  [`XLEN-1:0] CSR_mtvec_o,
@@ -45,6 +46,7 @@ module MEM_CSR(
     output reg [`XLEN-1:0] CSR_mstatus_o,
     output reg [`XLEN-1:0] CSR_mie_o,
     output reg [`XLEN-1:0] CSR_mip_o,
+    output reg [`XLEN-1:0] CSR_satp_o, // virtual memory support
 
     //异常处理程序
     output reg [`XLEN-1:0] exception_handler_pc_o,
@@ -74,6 +76,9 @@ module MEM_CSR(
     logic [`XLEN-1:0] CSR_mstatus;
     logic [`XLEN-1:0] CSR_mie;
     logic [`XLEN-1:0] CSR_mip;
+    // virtual memory support
+    logic [`XLEN-1:0] CSR_satp;
+    logic [`XLEN-1:0] CSR_mtval;
     
     logic [`XLEN-1:0] PMP_cfg0;
     logic [`XLEN-1:0] PMP_addr0;
@@ -120,6 +125,12 @@ module MEM_CSR(
             `PMP_ADDR0:begin
                 csr_data_r = PMP_addr0;
             end
+            `SATP:begin
+                csr_data_r = CSR_satp;
+            end
+            `MTVAL:begin
+                csr_data_r = CSR_mtval;
+            end
             default:begin
                 csr_data_r = '0;
             end
@@ -157,6 +168,12 @@ module MEM_CSR(
                     `PMP_ADDR0:begin
                         csrrs_data_w = PMP_addr0 | csr_data_w;
                     end
+                    `SATP:begin
+                        csrrs_data_w = CSR_satp | csr_data_w;
+                    end
+                    `MTVAL:begin
+                        csrrs_data_w = CSR_mtval | csr_data_w;
+                    end
                     default:begin
                         csrrs_data_w = 0;
                     end
@@ -192,6 +209,12 @@ module MEM_CSR(
                     `PMP_ADDR0:begin
                         csrrc_data_w = PMP_addr0 & (~csr_data_w);
                     end
+                    `SATP:begin
+                        csrrc_data_w = CSR_satp & (~csr_data_w);
+                    end
+                    `MTVAL:begin
+                        csrrc_data_w = CSR_mtval & (~csr_data_w);
+                    end
                     default:begin
                         csrrc_data_w = 0;
                     end
@@ -222,6 +245,8 @@ module MEM_CSR(
 
             CSR_mie <= 0;
             CSR_mip <= 0;
+            CSR_satp <= 0;
+            CSR_mtval <= 0;
 
         end else begin
             if(! exception_handle_i) begin
@@ -270,6 +295,12 @@ module MEM_CSR(
                             `PMP_ADDR0:begin
                                 PMP_addr0 <= csr_data_w;
                             end
+                            `SATP:begin
+                                CSR_satp <= csr_data_w;
+                            end
+                            `MTVAL:begin
+                                CSR_mtval <= csr_data_w;
+                            end
                             default:begin
                             end
                         endcase
@@ -310,6 +341,12 @@ module MEM_CSR(
                             end
                             `PMP_ADDR0:begin
                                 PMP_addr0 <= csrrs_data_w;
+                            end
+                            `SATP:begin
+                                CSR_satp <= csrrs_data_w;
+                            end
+                            `MTVAL:begin
+                                CSR_mtval <= csrrs_data_w;
                             end
                             default:begin
                             end
@@ -355,6 +392,12 @@ module MEM_CSR(
                             `PMP_ADDR0:begin
                                 PMP_addr0 <= csrrc_data_w;
                             end
+                            `SATP:begin
+                                CSR_satp <= csrrc_data_w;
+                            end
+                            `MTVAL:begin
+                                CSR_mtval <= csrrc_data_w;
+                            end
                             default:begin
                             end
                         endcase
@@ -396,6 +439,7 @@ module MEM_CSR(
 
                             CSR_mstatus[`MSTATUS_MIE] <= 1'b0;
                             CSR_mstatus[`MSTATUS_MPP_H:`MSTATUS_MPP_L] <= `PRIV_U;
+                            CSR_mtval <= exception_addr_i; //记录异常地址
                         end
                     endcase
                 end else begin

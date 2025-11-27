@@ -34,9 +34,14 @@ module MEM_EXPT_DETECT(
     input logic [1:0] MEM_priv_i,
     input logic MEM_EXE_exception_occur_i,
     input logic[`XLEN-1:0] MEM_EXE_exception_code_i, // include instruction page fault
+    input logic[`XLEN-1:0] MEM_EXE_exception_addr_i,
+    // page fault
+    input logic DM_load_page_fault_i,
+    input logic DM_store_page_fault_i,
 
     output logic MEM_exception_occur_o,
     output logic[`XLEN-1:0] MEM_exception_code_o,
+    output logic[`XLEN-1:0] MEM_exception_addr_o,
     input logic interrupt_enable_i
     );
     logic load_addr_misalign_error;
@@ -45,11 +50,11 @@ module MEM_EXPT_DETECT(
     logic store_access_fault_error;
     logic ecall_exception;
     logic ebreak_exception;
-    //TODO: implement page fault error detection
+
     logic load_page_fault_error;
     logic store_page_fault_error;
-    assign load_page_fault_error = 0;
-    assign store_page_fault_error = 0;
+    assign load_page_fault_error = DM_load_page_fault_i;
+    assign store_page_fault_error = DM_store_page_fault_i;
     
     assign ecall_exception = MEM_instr_type_i==`ECALL;
     assign ebreak_exception = MEM_instr_type_i==`EBREAK;
@@ -81,8 +86,10 @@ module MEM_EXPT_DETECT(
                                 ebreak_exception ||
                                 ecall_exception);
     always_comb begin
+        MEM_exception_addr_o = 0; // default
         if(MEM_EXE_exception_occur_i)begin
             MEM_exception_code_o = MEM_EXE_exception_code_i;
+            MEM_exception_addr_o = MEM_EXE_exception_addr_i;
         end
         else if(ecall_exception) begin
             MEM_exception_code_o = `E_ENV_CALL_U;
@@ -95,17 +102,29 @@ module MEM_EXPT_DETECT(
             if(mem_ren_i) begin
                 if(load_addr_misalign_error)begin
                     MEM_exception_code_o = `E_LOAD_ADDR_MISALIGN;
+                    MEM_exception_addr_o = alu_result_i;
                 end
                 else if(load_access_fault_error)begin
                     MEM_exception_code_o = `E_LOAD_ACC_FAULT;
+                    MEM_exception_addr_o = alu_result_i;
+                end 
+                else if(load_page_fault_error) begin
+                    MEM_exception_code_o = `E_LOAD_PAGE_FAULT;
+                    MEM_exception_addr_o = alu_result_i;
                 end
             end
             else if(mem_wen_i)begin
                 if(store_addr_misalign_error) begin
                     MEM_exception_code_o = `E_STORE_ADDR_MISALIGN;
+                    MEM_exception_addr_o = alu_result_i;
                 end
                 else if(store_access_fault_error)begin
                     MEM_exception_code_o = `E_STORE_ACC_FAULT;
+                    MEM_exception_addr_o = alu_result_i;
+                end
+                else if(store_page_fault_error) begin
+                    MEM_exception_code_o = `E_STORE_PAGE_FAULT;
+                    MEM_exception_addr_o = alu_result_i;
                 end
             end
         end

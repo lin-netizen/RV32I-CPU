@@ -19,22 +19,23 @@ module ID_BRANCH_PC(
     input wire[1:0]ID_priv,
     input wire ID_decoder_exception_occur_i,
     input wire [`XLEN-1:0]ID_decoder_exception_code_i,
+    input wire [`XLEN-1:0] ID_decode_exception_addr_i,
     output logic ID_branch_exception_occur_o,
     output logic[`XLEN-1:0] ID_branch_exception_code_o,
+    output logic[`XLEN-1:0] ID_branch_exception_addr_o,
     input wire interrupt_enable_i
 );
     logic inst_acc_fault_u,inst_addr_misalign;
-    //TODO: page implemented
-    logic inst_page_fault; 
-    assign inst_page_fault = 0;
     
     assign inst_acc_fault_u = (ID_priv==`PRIV_U)&&((pc_from_branch_o<`USER_SPACE_START)||(pc_from_branch_o>`USER_SPACE_END));
     assign inst_addr_misalign = (pc_from_branch_o[1:0]!=2'b00);    
     assign ID_branch_exception_occur_o = (interrupt_enable_i && (ID_decoder_exception_occur_i || inst_acc_fault_u || inst_addr_misalign || inst_page_fault));
     assign ID_branch_exception_code_o = ID_decoder_exception_occur_i ? ID_decoder_exception_code_i :
                                         inst_acc_fault_u ? `E_INST_ACC_FAULT :
-                                        inst_addr_misalign ? `E_INST_ADDR_MISALIGN :
-                                        inst_page_fault ? `E_INST_PAGE_FAULT : 0;
+                                        inst_addr_misalign ? `E_INST_ADDR_MISALIGN: 0;
+    assign ID_branch_exception_addr_o = ID_decoder_exception_occur_i ? ID_decode_exception_addr_i :
+                                         inst_acc_fault_u ? pc_from_branch_o :
+                                         inst_addr_misalign ? pc_from_branch_o : 0;
     always_comb begin
         pc_from_branch_o = pc_i + 4;
         need_branch_o = 0;

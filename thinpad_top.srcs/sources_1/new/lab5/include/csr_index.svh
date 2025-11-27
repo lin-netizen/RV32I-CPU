@@ -8,6 +8,8 @@
 `define MSTATUS 12'h300
 `define MIE 12'h304
 `define MIP 12'h344
+`define SATP 12'h180
+`define MTVAL 12'h343
 
 `define PMP_CFG0 12'h3a0
 `define PMP_ADDR0 12'h3b0

@@ -11,35 +11,35 @@ module MMU
     input wire rst_i,
     
     // from IM or MEM_DM
-    logic [`ADDR_WIDTH-1:0] mem_addr_i, // virtual address
-    logic [`DATA_WIDTH-1:0] mem_wdata_i, // not used
-    logic mem_we_i,
-    logic mem_cyc_i,
-    logic mem_stb_i,
-    logic [`SELECT_WIDTH-1:0] mem_sel_i,
-    logic is_request_from_mem_i, // if 1, request from IM/DM; else from cache, reserved for future use
+    input logic [`ADDR_WIDTH-1:0] mem_addr_i, // virtual address
+    input logic [`DATA_WIDTH-1:0] mem_wdata_i, // not used
+    input logic mem_we_i,
+    input logic mem_cyc_i,
+    input logic mem_stb_i,
+    input logic [`SELECT_WIDTH-1:0] mem_sel_i,
+    input logic is_request_from_mem_i, // if 1, request from IM/DM; else from cache, reserved for future use
 
     // to arbiter
-    logic [`ADDR_WIDTH-1:0] mmu_addr_o,
-    logic [`DATA_WIDTH-1:0] mmu_wdata_o, // not used
-    logic mmu_we_o,
-    logic mmu_cyc_o,
-    logic mmu_stb_o,
-    logic [`SELECT_WIDTH-1:0] mmu_sel_o,
+    output logic [`ADDR_WIDTH-1:0] mmu_addr_o,
+    output logic [`DATA_WIDTH-1:0] mmu_wdata_o, // not used
+    output logic mmu_we_o,
+    output logic mmu_cyc_o,
+    output logic mmu_stb_o,
+    output logic [`SELECT_WIDTH-1:0] mmu_sel_o,
 
     // from arbiter
-    logic [`DATA_WIDTH-1:0] wbm_mmu_rdata_i,
-    logic wbm_mmu_ack_i,
+    input logic [`DATA_WIDTH-1:0] wbm_mmu_rdata_i,
+    input logic wbm_mmu_ack_i,
 
     // to IM or MEM_DM
-    logic [`DATA_WIDTH-1:0] mmu_rdata_o,
-    logic mmu_ack_o,
-    logic mmu_page_fault_o,
-    logic [`ADDR_WIDTH-1:0] pyhsical_addr_o,
+    output logic [`DATA_WIDTH-1:0] mmu_rdata_o,
+    output logic mmu_ack_o,
+    output logic mmu_page_fault_o,
+    output logic [`ADDR_WIDTH-1:0] pyhsical_addr_o,
 
     
-    logic [1:0] curr_privilege_mode_i, // from IF_IM
-    logic [`ADDR_WIDTH-1:0] satp_i // from MEM_CSR
+    input logic [1:0] curr_privilege_mode_i, 
+    input logic [`ADDR_WIDTH-1:0] satp_i // from MEM_CSR
 );
 
     typedef enum logic [2:0] {

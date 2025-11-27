@@ -6,6 +6,7 @@
 module ID_DECODER(
     // from IF_ID_REG
     input logic [`DATA_WIDTH-1:0] instr_i,
+    input logic [`ADDR_WIDTH-1:0] ID_pc_i,
 
     // to ID_RF
     output logic [`REG_WIDTH-1:0] rf_addr_a_o,
@@ -42,8 +43,10 @@ module ID_DECODER(
     input wire[1:0]ID_priv,
     input wire ID_IF_exception_occur_i,
     input wire [`XLEN-1:0]ID_IF_exception_code_i,
+    input wire[`XLEN-1:0]ID_IF_exception_addr_i,
     output logic ID_exception_occur_o,
     output logic[`XLEN-1:0] ID_exception_code_o,
+    output logic[`XLEN-1:0] ID_exception_addr_o,
     input wire interrupt_enable_i
 );
 
@@ -108,6 +111,7 @@ module ID_DECODER(
         if(tmp_exception_occur)begin
             ID_exception_occur_o = tmp_exception_occur;
             ID_exception_code_o = `E_INST_ILLEGAL;
+            ID_exception_addr_o = ID_pc_i;
             //视作NOP指令进行译码
             rf_addr_a_o = 5'b0;        // rs1 = x0
             rf_addr_b_o = 5'b0;        // rs2 = x0  
@@ -132,6 +136,7 @@ module ID_DECODER(
         else begin
             ID_exception_occur_o = ID_IF_exception_occur_i;
             ID_exception_code_o = ID_IF_exception_code_i;
+            ID_exception_addr_o = ID_IF_exception_addr_i;
             case(opcode)
                 // U-type(LUI, AUIPC)
                 //LUI

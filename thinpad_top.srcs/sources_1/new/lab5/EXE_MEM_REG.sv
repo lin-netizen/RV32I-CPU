@@ -48,9 +48,11 @@ module EXE_MEM_REG(
     input logic EXE_exception_occur_i,
     input logic[1:0] EXE_priv_i,
     input logic[`XLEN-1:0] EXE_exception_code_i,
+    input logic[`XLEN-1:0] EXE_exception_addr_i,
     output logic MEM_EXE_exception_occur_o,
     output logic[1:0] MEM_priv_o,
     output logic[`XLEN-1:0] MEM_EXE_exception_code_o,
+    output logic[`XLEN-1:0] MEM_EXE_exception_addr_o,
     
     input wire EXE_interrupt_enable_i,
     output reg MEM_interrupt_enable_o
@@ -73,6 +75,7 @@ module EXE_MEM_REG(
             MEM_EXE_exception_occur_o <= 1'b0;
             MEM_priv_o <= `PRIV_M;
             MEM_EXE_exception_code_o <= '0;
+            MEM_EXE_exception_addr_o <= '0;
             MEM_interrupt_enable_o <= 1;
         end else if(stall_exe_mem_i) begin
 
@@ -91,6 +94,7 @@ module EXE_MEM_REG(
             MEM_EXE_exception_occur_o <= 1'b0;
             MEM_priv_o <= MEM_priv_o;
             MEM_EXE_exception_code_o <= '0;
+            MEM_EXE_exception_addr_o <= '0;
 
             MEM_instr_type_o <= `ADDI; //debug
             MEM_instr_o <= 32'h00000013; //debug
@@ -113,6 +117,7 @@ module EXE_MEM_REG(
             MEM_priv_o <= EXE_priv_i;
             MEM_EXE_exception_occur_o <= EXE_exception_occur_i;
             MEM_EXE_exception_code_o <= EXE_exception_code_i;
+            MEM_EXE_exception_addr_o <= EXE_exception_addr_i;
 
             MEM_interrupt_enable_o <= EXE_interrupt_enable_i;
 
