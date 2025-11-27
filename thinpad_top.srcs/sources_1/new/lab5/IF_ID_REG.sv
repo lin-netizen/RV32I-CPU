@@ -67,9 +67,10 @@ module IF_ID_REG(
                                         (IF_timer_interrupt_occur_i && mie_i[`MTI] && IF_interrupt_enable_i);
             ID_IF_exception_code_o <= IF_exception_code_i;
             if(IF_timer_interrupt_occur_i)begin
-                ID_IF_exception_code_o <= (IF_priv_i == `PRIV_U) ? `UTI :
-                                          (IF_priv_i == `PRIV_S) ? `STI :
-                                          `MTI;
+                // ID_IF_exception_code_o <= (IF_priv_i == `PRIV_U) ? `UTI :
+                //                           (IF_priv_i == `PRIV_S) ? `STI :
+                //                           `MTI;
+                ID_IF_exception_code_o <= `MTI;
             end
             else begin
                 ID_IF_exception_code_o <= IF_exception_code_i;

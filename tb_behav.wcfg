@@ -11,15 +11,15 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="4,430,715.667 ns"></ZoomStartTime>
-      <ZoomEndTime time="4,434,281.668 ns"></ZoomEndTime>
-      <Cursor1Time time="4,432,010.000 ns"></Cursor1Time>
+      <ZoomStartTime time="4,477,485.833 ns"></ZoomStartTime>
+      <ZoomEndTime time="4,478,594.834 ns"></ZoomEndTime>
+      <Cursor1Time time="4,478,010.000 ns"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="204"></NameColumnWidth>
-      <ValueColumnWidth column_width="186"></ValueColumnWidth>
+      <NameColumnWidth column_width="297"></NameColumnWidth>
+      <ValueColumnWidth column_width="127"></ValueColumnWidth>
    </column_width_setting>
-   <WVObjectSize size="38" />
+   <WVObjectSize size="39" />
    <wvobject fp_name="/tb_kernel/dut/mod_IF_IM/wbm_addr_im_o" type="array">
       <obj_property name="ElementShortName">wbm_addr_im_o[31:0]</obj_property>
       <obj_property name="ObjectShortName">wbm_addr_im_o[31:0]</obj_property>
@@ -35,6 +35,7 @@
    <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_instr_type_i" type="array">
       <obj_property name="ElementShortName">MEM_instr_type_i[4:0]</obj_property>
       <obj_property name="ObjectShortName">MEM_instr_type_i[4:0]</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
    </wvobject>
    <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/MEM_instr_i" type="array">
       <obj_property name="ElementShortName">MEM_instr_i[31:0]</obj_property>
@@ -135,6 +136,11 @@
    <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/mtvec_mode" type="array">
       <obj_property name="ElementShortName">mtvec_mode[1:0]</obj_property>
       <obj_property name="ObjectShortName">mtvec_mode[1:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_kernel/dut/mod_ID_RF/regfile" type="array">
+      <obj_property name="ElementShortName">regfile[0:31][31:0]</obj_property>
+      <obj_property name="ObjectShortName">regfile[0:31][31:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
    </wvobject>
    <wvobject fp_name="/tb_kernel/dut/CSR_HANDLER/PMP_cfg0" type="array">
       <obj_property name="ElementShortName">PMP_cfg0[31:0]</obj_property>

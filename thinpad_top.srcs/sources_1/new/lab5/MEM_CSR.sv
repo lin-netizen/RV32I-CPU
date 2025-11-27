@@ -79,7 +79,9 @@ module MEM_CSR(
     logic [`XLEN-1:0] PMP_addr0;
 
     assign csr_data_w = MEM_alu_result_i;
-    assign mpp_reg = (csr_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M; 
+    assign mpp_reg = (MEM_instr_type_i==`CSRRW)?(csr_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M :
+                     (MEM_instr_type_i==`CSRRS)?(csrrs_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M :
+                                                (csrrc_data_w[`MSTATUS_MPP_H:`MSTATUS_MPP_L]==`PRIV_U)?`PRIV_U:`PRIV_M;
     assign mpie_reg = CSR_mstatus[`MSTATUS_MPIE];
     assign mtvec_mode= (csr_data_w[1:0]==`MTVEC_MODE_VECTORED)?`MTVEC_MODE_VECTORED:`MTVEC_MODE_DIRECT;
     
@@ -227,7 +229,7 @@ module MEM_CSR(
             if(! exception_handle_i) begin
                 // TODO:other interrupts
                 if(MMR_timer_interrupt_occur_i && CSR_mstatus[`MSTATUS_MIE])begin
-                    CSR_mip[`UTI] <= 1'b1;
+                    CSR_mip[`MTI] <= 1'b1;
                 end else begin
                 end
                 case(MEM_instr_type_i)
