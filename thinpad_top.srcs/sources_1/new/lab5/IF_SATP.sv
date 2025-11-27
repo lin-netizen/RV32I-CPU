@@ -6,7 +6,7 @@ module IF_SATP(
     // from EXE_MEM_REG, get MEM stage csr write info
     input logic [`INSTR_TYPE_WIDTH-1:0] MEM_instr_type_i,
     input logic [`DATA_WIDTH-1:0] MEM_rs1_i, // alu_result
-    input ogic[11:0] MEM_csr_addr_i,
+    input logic[11:0] MEM_csr_addr_i,
 
     // from ID_EXE_REG, get EXE stage csr write info
     input logic [`INSTR_TYPE_WIDTH-1:0] EXE_instr_type_i,

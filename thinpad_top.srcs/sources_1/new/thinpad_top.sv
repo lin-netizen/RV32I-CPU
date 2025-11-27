@@ -192,7 +192,6 @@ module thinpad_top (
   logic [`ADDR_WIDTH-1:0] IF_mmu_physical_addr;
   logic [`DATA_WIDTH-1:0] IF_mmu_wbm_rdata;
   logic IF_mmu_wbm_ack;
-  logic IF_mmu_page_fault;
 
   IF_MUX_PC mod_IF_MUX_PC (
       .pc_i(IF_pc),
@@ -278,7 +277,7 @@ module thinpad_top (
 
       .curr_privilege_mode_i(IF_priv),
       .satp_i(IF_satp)
-  )
+  );
 
     // IF_ID signals
     logic [`DATA_WIDTH-1:0] ID_instr;
@@ -755,7 +754,7 @@ module thinpad_top (
     .physical_addr_o(MEM_mmu_physical_addr),
     .curr_privilege_mode_i(MEM_priv),
     .satp_i(MEM_satp)
-  )
+  );
 
     //VER2:CSR_INSTR
   MEM_CSR CSR_HANDLER(

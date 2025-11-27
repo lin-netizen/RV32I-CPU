@@ -16,7 +16,7 @@ module MMU
     input logic mem_we_i,
     input logic mem_cyc_i,
     input logic mem_stb_i,
-    input logic [`SELECT_WIDTH-1:0] mem_sel_i,
+    input logic [`SEL_WIDTH-1:0] mem_sel_i,
     input logic is_request_from_mem_i, // if 1, request from IM/DM; else from cache, reserved for future use
 
     // to arbiter
@@ -25,7 +25,7 @@ module MMU
     output logic mmu_we_o,
     output logic mmu_cyc_o,
     output logic mmu_stb_o,
-    output logic [`SELECT_WIDTH-1:0] mmu_sel_o,
+    output logic [`SEL_WIDTH-1:0] mmu_sel_o,
 
     // from arbiter
     input logic [`DATA_WIDTH-1:0] wbm_mmu_rdata_i,
@@ -35,7 +35,7 @@ module MMU
     output logic [`DATA_WIDTH-1:0] mmu_rdata_o,
     output logic mmu_ack_o,
     output logic mmu_page_fault_o,
-    output logic [`ADDR_WIDTH-1:0] pyhsical_addr_o,
+    output logic [`ADDR_WIDTH-1:0] physical_addr_o,
 
     
     input logic [1:0] curr_privilege_mode_i, 
@@ -83,10 +83,14 @@ module MMU
         next_state = state;
         case (state)
             ST_IDLE: begin
-                if (translate_en) begin
-                    next_state = ST_WALK1;
+                if(mem_cyc_i && mem_stb_i) begin
+                    if(translate_en) begin
+                        next_state = ST_WALK1;
+                    end else begin
+                        next_state = ST_READ;
+                    end
                 end else begin
-                    next_state = ST_READ;
+                    // do nothing, stay in IDLE
                 end
             end
             ST_WALK1: begin
@@ -134,25 +138,31 @@ module MMU
             mmu_rdata_o <= 0;
             mmu_ack_o <= 0;
             mmu_page_fault_o <= 0;
-            pyhsical_addr_o <= 0;
+            physical_addr_o <= 0;
         end else begin
             case(state) 
                 ST_IDLE: begin
-                    if(translate_en) begin
-                        mmu_addr_o <= {satp.ppn[`PPN_WIDTH-3:0], vpn1, 2'b0}; // first level page table entry address
-                        mmu_wdata_o <= 0;
-                        mmu_we_o <= 0; // read
-                        mmu_cyc_o <= 1;
-                        mmu_stb_o <= 1;
-                        mmu_sel_o <= 4'b1111;
+                    if (mem_cyc_i && mem_stb_i) begin
+                        if(translate_en) begin
+                            mmu_addr_o <= {satp.ppn[`PPN_WIDTH-3:0], vpn1, 2'b0}; // first level page table entry address
+                            mmu_wdata_o <= 0;
+                            mmu_we_o <= 0; // read
+                            mmu_cyc_o <= 1;
+                            mmu_stb_o <= 1;
+                            mmu_sel_o <= 4'b1111;
+                        end else begin
+                            // no translation
+                            mmu_addr_o <= mem_addr_i;
+                            mmu_wdata_o <= mem_wdata_i;
+                            mmu_we_o <= mem_we_i;
+                            mmu_cyc_o <= mem_cyc_i;
+                            mmu_stb_o <= mem_stb_i;
+                            mmu_sel_o <= mem_sel_i;
+                        end
                     end else begin
-                        // no translation
-                        mmu_addr_o <= mem_addr_i;
-                        mmu_wdata_o <= mem_wdata_i;
-                        mmu_we_o <= mem_we_i;
-                        mmu_cyc_o <= mem_cyc_i;
-                        mmu_stb_o <= mem_stb_i;
-                        mmu_sel_o <= mem_sel_i;
+                        // do nothing, stay in IDLE
+                        mmu_cyc_o <= 0;
+                        mmu_stb_o <= 0;
                     end
                 end
 
@@ -163,7 +173,7 @@ module MMU
                             mmu_page_fault_o <= 1;
                             mmu_ack_o <= 1;
                             mmu_rdata_o <= 0;
-                            pyhsical_addr_o <= 0;
+                            physical_addr_o <= 0;
                             mmu_cyc_o <= 0;
                             mmu_stb_o <= 0;
                         end else begin
@@ -185,13 +195,13 @@ module MMU
                             mmu_page_fault_o <= 1;
                             mmu_ack_o <= 1;
                             mmu_rdata_o <= 0;
-                            pyhsical_addr_o <= 0;
+                            physical_addr_o <= 0;
                             mmu_cyc_o <= 0;
                             mmu_stb_o <= 0;
                         end else begin
                             // prepare for read
                             mmu_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
-                            pyhsical_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
+                            physical_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
                             mmu_wdata_o <= 0;
                             mmu_we_o <= mem_we_i;
                             mmu_cyc_o <= 1;
