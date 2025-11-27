@@ -95,6 +95,7 @@ module MEM_CSR(
     assign CSR_mstatus_o = CSR_mstatus;
     assign CSR_mie_o = CSR_mie;
     assign CSR_mip_o = CSR_mip;
+    assign CSR_satp_o = CSR_satp;
 
     always_comb begin : CSR_READ
         case(MEM_csr_addr_i)

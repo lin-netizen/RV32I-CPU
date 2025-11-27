@@ -61,7 +61,8 @@ module IF_IM(
     logic inst_acc_fault_u,inst_addr_misalign;
     logic before_fetch_exception;
     
-    assign inst_acc_fault_u = (cur_priv_i==`PRIV_U)&&((fetch_addr_i<`USER_SPACE_START)||(fetch_addr_i>`USER_SPACE_END));
+    //assign inst_acc_fault_u = (cur_priv_i==`PRIV_U)&&((fetch_addr_i<`USER_SPACE_START)||(fetch_addr_i>`USER_SPACE_END));
+    assign inst_acc_fault_u = 0; // debug ver3
     assign inst_addr_misalign = (fetch_addr_i[1:0]!=2'b00);    
     assign before_fetch_exception = (interrupt_enable_i && (inst_acc_fault_u || inst_addr_misalign));
 

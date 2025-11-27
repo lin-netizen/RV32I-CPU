@@ -64,7 +64,7 @@ module MMU
     assign vpn = {vpn1, vpn0};
     assign satp = satp_t'(satp_i);
 
-    assign translate_en = (satp.mode == 2'b1) && (curr_privilege_mode_i != `PRIV_M);
+    assign translate_en = (satp.mode == 1) && (curr_privilege_mode_i != `PRIV_M);
     assign pte = pte_t'(wbm_mmu_rdata_i);
     assign page_fault_walk1 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1));
     assign page_fault_walk2 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1)) || (pte.x == 0) || (pte.u == 0 && curr_privilege_mode_i == `PRIV_U);
@@ -199,10 +199,10 @@ module MMU
                             mmu_cyc_o <= 0;
                             mmu_stb_o <= 0;
                         end else begin
-                            // prepare for read
+                            // prepare for read or write
                             mmu_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
                             physical_addr_o <= {pte.ppn[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
-                            mmu_wdata_o <= 0;
+                            mmu_wdata_o <= mem_wdata_i;
                             mmu_we_o <= mem_we_i;
                             mmu_cyc_o <= 1;
                             mmu_stb_o <= 1;

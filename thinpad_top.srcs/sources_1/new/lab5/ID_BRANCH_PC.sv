@@ -27,7 +27,8 @@ module ID_BRANCH_PC(
 );
     logic inst_acc_fault_u,inst_addr_misalign;
     
-    assign inst_acc_fault_u = (ID_priv==`PRIV_U)&&((pc_from_branch_o<`USER_SPACE_START)||(pc_from_branch_o>`USER_SPACE_END));
+    //assign inst_acc_fault_u = (ID_priv==`PRIV_U)&&((pc_from_branch_o<`USER_SPACE_START)||(pc_from_branch_o>`USER_SPACE_END));
+    assign inst_acc_fault_u = 0; // debug ver3
     assign inst_addr_misalign = (pc_from_branch_o[1:0]!=2'b00);    
     assign ID_branch_exception_occur_o = (interrupt_enable_i && (ID_decoder_exception_occur_i || inst_acc_fault_u || inst_addr_misalign));
     assign ID_branch_exception_code_o = ID_decoder_exception_occur_i ? ID_decoder_exception_code_i :

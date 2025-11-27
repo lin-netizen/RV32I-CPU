@@ -47,12 +47,24 @@ module tb;
 
   // Windows 需要注意路径分隔符的转义，例如 "D:\\foo\\bar.bin"
   //parameter BASE_RAM_INIT_FILE = "E:\\Codes\\2025\\Autumn\\PCO\\cod25-grp73\\thinpad_top.srcs\\sources_1\\new\\lab5\\testcase\\test_interrupt.bin"; // BaseRAM 初始化文件，请修改为实际的绝对路径
-  parameter BASE_RAM_INIT_FILE = "C:/cod25-grp73/thinpad_top.srcs/sources_1/new/lab5/testcase/sum.bin";
+  parameter BASE_RAM_INIT_FILE = "C:/cod25-grp73/thinpad_top.srcs/sources_1/new/lab5/testcase/kernel-ver3.bin";
   //parameter EXT_RAM_INIT_FILE = "E:\\Codes\\2025\\Autumn\\PCO\\cod25-grp73\\thinpad_top.srcs\\sources_1\\new\\lab5\\testcase\\test_interrupt.bin";  // ExtRAM 初始化文件，请修改为实际的绝对路径
   //parameter FLASH_INIT_FILE = "E:/Codes/2025/Autumn/PCO/rv-2025/supervisor-rv/kernel/kernel.elf";  // Flash 初始化文件，请修改为实际的绝对路径
   parameter EXT_RAM_INIT_FILE = "/tmp/eram.bin";  // ExtRAM 初始化文件，请修改为实际的绝对路径
   parameter FLASH_INIT_FILE = "/tmp/kernel.elf";  // Flash 初始化文件，请修改为实际的绝对路径
-
+  task send_word;
+    input [31:0] word;
+    begin
+        uart.pc_send_byte(word[7:0]);   // 发送 bit 0-7
+        #87000; 
+        uart.pc_send_byte(word[15:8]);  // 发送 bit 8-15
+        #87000;
+        uart.pc_send_byte(word[23:16]); // 发送 bit 16-23
+        #87000;
+        uart.pc_send_byte(word[31:24]); // 发送 bit 24-31
+        #87000;
+    end
+  endtask
 
 
   initial begin
@@ -79,6 +91,32 @@ module tb;
     #10000;
     uart.pc_send_byte(8'h33); // ASCII '3'
     */
+    // 2. 等待内核启动
+    // Kernel 会打印版本信息，这需要一些时间 (假设仿真速度较慢，这里给足时间)
+    // 你在波形中应该能看到 txd 信号在动，控制台输出 Monitor Version
+    #19400000;
+    $display("=== TEST 1: Sending command A to write UTEST_SIMPLE at physical address 0x80100000) ===");
+    uart.pc_send_byte("G"); // 发送命令 'G'
+    #87000;
+    
+    send_word(32'h80001000); // 发送地址
+    /*
+    uart.pc_send_byte("A"); // 发送命令 'A'
+    #87000;
+    
+    send_word(32'h80100000); // 发送地址
+    #87000;
+
+    send_word(32'h001f0f13); // addi    t5,t5,1
+    #87000;
+    send_word(32'h00008067); // ret
+    #87000;
+
+    // 运行刚刚写入的程序，现在应该是给出虚拟地址 0x00000000
+    uart.pc_send_byte("G"); // 发送命令 'G'
+    #87000;
+    send_word(32'h00000000); // 发送地址
+  */
     #1000000;
     $stop;
     

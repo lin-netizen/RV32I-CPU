@@ -66,14 +66,16 @@ module MEM_EXPT_DETECT(
            ((mem_width_i == 3'b010 && alu_result_i[0] != 1'b0) || // halfword
             (mem_width_i == 3'b100 && alu_result_i[1:0] != 2'b00)); // word
 
-    assign load_access_fault_error = mem_ren_i && MEM_priv_i == `PRIV_U &&
-            ((alu_result_i < `USER_DATA_START && 
-            alu_result_i!=32'h10000000 && 
-            alu_result_i!=32'h10000005) || alu_result_i > `USER_DATA_END);
+    //assign load_access_fault_error = mem_ren_i && MEM_priv_i == `PRIV_U &&
+    //      ((alu_result_i < `USER_DATA_START && 
+    //    alu_result_i!=32'h10000000 && 
+    //        alu_result_i!=32'h10000005) || alu_result_i > `USER_DATA_END);
+    assign load_access_fault_error =0; // debug ver3
 
-    assign store_access_fault_error = mem_wen_i && MEM_priv_i == `PRIV_U &&
-            ((alu_result_i < `USER_DATA_START && 
-            alu_result_i!=32'h10000000) || alu_result_i > `USER_DATA_END);
+    //assign store_access_fault_error = mem_wen_i && MEM_priv_i == `PRIV_U &&
+    //        ((alu_result_i < `USER_DATA_START && 
+    //        alu_result_i!=32'h10000000) || alu_result_i > `USER_DATA_END);
+    assign store_access_fault_error =0; // debug ver3
 
     assign MEM_exception_occur_o = interrupt_enable_i && (
                                 MEM_EXE_exception_occur_i ||
