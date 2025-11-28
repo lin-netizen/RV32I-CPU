@@ -18,6 +18,8 @@ module MMU
     input logic mem_stb_i,
     input logic [`SEL_WIDTH-1:0] mem_sel_i,
     input logic is_request_from_mem_i, // if 1, request from IM/DM; else from cache, reserved for future use
+    // indicate this request is an instruction fetch (IF) when 1; used to enforce X bit checks only for IF
+    input logic is_if_i,
 
     // to arbiter
     output logic [`ADDR_WIDTH-1:0] mmu_addr_o,
@@ -67,7 +69,9 @@ module MMU
     assign translate_en = (satp.mode == 1) && (curr_privilege_mode_i != `PRIV_M);
     assign pte = pte_t'(wbm_mmu_rdata_i);
     assign page_fault_walk1 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1));
-    assign page_fault_walk2 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1)) || (pte.x == 0) || (pte.u == 0 && curr_privilege_mode_i == `PRIV_U);
+    // For second-level walk: for instruction fetch we must ensure X bit is set;
+    // for data accesses (loads/stores) X bit is irrelevant. Use is_if_i to distinguish.
+    assign page_fault_walk2 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1)) || (is_if_i && (pte.x == 0)) || (pte.u == 0 && curr_privilege_mode_i == `PRIV_U);
 
     // state transition
     always_ff @(posedge clk_i) begin

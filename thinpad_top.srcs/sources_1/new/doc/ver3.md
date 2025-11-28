@@ -1,4 +1,7 @@
 # ver3
+## 暂时关闭的功能
+1. 关闭相关地址隔离的错误检测
+2. 在thinpad_top.sv中设置.interrupt_occur_o(0) // disable timer interrupt, ver3关闭时钟中断以便检测运行时间
 ## IF_IM 修改
 修改状态机如下：
 1. ST_IDLE：
@@ -7,7 +10,7 @@
    如果IF_mmu_page_fault_i为1，设置page_fault_flag=1，fetch_data_o<=`INSTR_NOP, fetch_addr_o<=0，wbm_cyc_im_o <= 0, wbm_stb_im_o <= 0 ，保存错误地址，进入ST_DONE
 
 ## MEM 段异常发生推演
-1. 假如MEM段之前发生异常，MEM发生出了page fault以外的异常，MEM_EXPT_DETECT会把MEM_exception_occur置1,这个时候MEM阶段的指令可能是访存指令也可能不是，如果不是，不影响MEM_DM，如果是，那么DM会进入ST_EXCEPTION_OCCUR，然后等待IF_im_ack(旧的错误指令取完了，下一个周期IM取新的指令and转移到DONE,下一个周期再转移到IDLE---或者直接从**ST_EXCEPTION_OCCUR转移到IDLE**)再转移到DONE,**这里需要考虑mem_ack是否需要设置为1防止阻塞流水线，但是我们把异常处理的跳转优先级放在了dm_hazard之前，可能不需要处理**，MEM_CSR通过组合逻辑就可以得到exception_handler_pc，IF_MUX_PC通过组合逻辑得到pc_from_mux,下一次pc就变成这个，通过PIPELINE_CTRL控制流水线冲刷。从发生异常花一个周期进行异常相关寄存器写入。
+1. 假如MEM段之前发生异常，MEM发生出了page fault以外的异常，MEM_EXPT_DETECT会把MEM_exception_occur置1,这个时候MEM阶段的指令可能是访存指令也可能不是，如果不是，不影响MEM_DM，如果是，那么DM会进入ST_EXCEPTION_OCCUR，然后等待IF_im_ack(旧的错误指令取完了，下一个周期IM取新的指令and转移到DONE,下一个周期再转移到IDLE---或者直接从**ST_EXCEPTION_OCCUR转移到IDLE**)再转移到DONE,**这里需要考虑mem_ack是否需要设置为1防止阻塞流水线，但是我们把异常处理的跳转优先级放在了dm_hazard之前，不需要处理**，MEM_CSR通过组合逻辑就可以得到exception_handler_pc，IF_MUX_PC通过组合逻辑得到pc_from_mux,下一次pc就变成这个，通过PIPELINE_CTRL控制流水线冲刷。从发生异常花一个周期进行异常相关寄存器写入。
 2. 假如MEM段之前没有发生异常，MEM段的指令是访存指令，这时候如果发生了page fault，我们还是将DM状态转移到ST_EXCEPTION_OCCUR，等待IF_im_ack，并且增加错误信息输出到MEM_EXPT_DETECT，这个时候MEM_EXPT_DETECT会把MEM_exception_occur置1，然后同上推理，DM等待IF_im_ack，然后清除page fault转移到IDLE
 ## 几个测例的地址
 1:80001000 <UTEST_SIMPLE>:
@@ -103,7 +106,7 @@ sv32 MODE = 1
       1. 检查v、r、w，判断pte是否有效，无效则触发异常，进入ST_DONE，设置IF_mmu_page_fault_o=1
       2. 有效，则pte和vpn0计算得到下一个访存地址，进入ST_WALK2
 3. ST_WALK2：
-   等待ack，等到后取出pte，检查pte的各个标志位是否符合要求：fault = (pte.v == 0) || ((pte.r == 0) && (pte.w == 1)) || ((pte.x == 0) || (curr_privilege_mode_i == `USER_MODE && pte.u == 0))
+   等待ack，等到后取出pte，检查pte的各个标志位是否符合要求：fault = (pte.v == 0) || ((pte.r == 0) && (pte.w == 1)) || (is_if_i &&(pte.x == 0) || (curr_privilege_mode_i == `USER_MODE && pte.u == 0))
       1. 无效则触发异常，进入ST_DONE，设置IF_mmu_page_fault_o=1
       2. 有效，pte和vpo计算得到最终访存地址，复制部分来自IF_im的请求，进入ST_READ
 4. ST_MEM：
@@ -118,6 +121,43 @@ sv32 MODE = 1
 ## 冲突处理
 1. csr: 对于DM_MMU,satp就是MEM阶段的值，对于IF_MMU,需要在IF阶段就获取satp的值，但是ID或者EXE或者MEM阶段可能会修改satp寄存器的值，所以需要从MEM阶段将satp逐步传递到IF阶段,**新增IF_SATP模块**
 2. ID阶段发生跳转这个时候可能和异常处理的跳转冲突，因为MEM阶段的指令本来就要比ID阶段的指令早执行完，所以优先考虑MEM阶段的跳转信号，**这个处理需要修改IF_MUX_PC和PIPELINE_CTRL模块，将mret 和 异常跳转信号优先级调到最高**
+
+## 测试
+```asm
+li s1, 0x7FC10000
+li t0, 10
+li t1, 0
+loop:
+add t1, t1, t0
+addi t0, t0, -1
+bne t0, zero, loop
+sw t1, 0(s1)
+lw t2, 0(s1)
+bne t1, t2, end
+li s0, 30
+li a0, 79
+ecall
+li a0, 75
+ecall
+end:
+jr ra
+```
+写入地址是0x80100000，运行地址是0，结果正确能输出ok
+
+```bash
+>> g
+addr: 0x00300000 //instruction page fault
+supervisor reported an exception during execution
+  mepc: 0x00300000
+  mcause: 0x0000000c
+  mtval: 0x00300000
+
+
+>> g
+addr: 0x800010c4 // 关闭时钟中断测试UTEST_CRYPTONIGHT
+
+elapsed time: 32.454s
+```
 
 ## TLB
 ### 实现SFENCE.VMA

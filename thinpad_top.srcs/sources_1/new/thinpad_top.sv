@@ -258,7 +258,8 @@ module thinpad_top (
       .mem_cyc_i(IF_wbm_im_cyc),
       .mem_stb_i(IF_wbm_im_stb),
       .mem_sel_i(IF_wbm_im_sel),
-      .is_request_from_mem_i(1), // currently not used
+  .is_request_from_mem_i(1), // currently not used
+  .is_if_i(1), // this instance is for instruction fetches
       // to arbiter
       .mmu_addr_o(IF_mmu_addr),
       .mmu_wdata_o(IF_mmu_wdata),
@@ -739,7 +740,8 @@ module thinpad_top (
     .mem_cyc_i(MEM_wbm_dm_cyc),
     .mem_stb_i(MEM_wbm_dm_stb),
     .mem_sel_i(MEM_wbm_dm_sel),
-    .is_request_from_mem_i(1), // currently not used
+  .is_request_from_mem_i(1), // currently not used
+  .is_if_i(0), // data-memory requests (loads/stores)
     .mmu_addr_o(MEM_mmu_addr),
     .mmu_wdata_o(MEM_mmu_wdata),
     .mmu_we_o(MEM_mmu_we),
@@ -1125,6 +1127,7 @@ module thinpad_top (
     .wbs_ack_o(wbs3_ack_i),
     .wbs_rdata_o(wbs3_dat_i),
 
-    .interrupt_occur_o(MMR_interrupt_occur)
+    //.interrupt_occur_o(MMR_interrupt_occur)
+    .interrupt_occur_o(0) // disable timer interrupt, ver3
   );
 endmodule
