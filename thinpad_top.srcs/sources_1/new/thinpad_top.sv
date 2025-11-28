@@ -1,6 +1,7 @@
 `default_nettype none
 `include "./lab5/include/bitwidth_def.svh"
 `include "./lab5/include/csr_index.svh"
+`include "./lab5/include/vm_def.svh"
 module thinpad_top (
     input wire clk_50M,     // 50MHz 时钟输入
     input wire clk_11M0592, // 11.0592MHz 时钟输入（备用，可不用）
@@ -248,6 +249,15 @@ module thinpad_top (
       .IF_mmu_page_fault_i(IF_mmu_page_fault)
   );
 
+  // IM_TLB signals
+  logic IF_tlb_hit;
+  logic [`PPN_WIDTH-1:0] IF_tlb_ppn_check;
+  logic [`PPN_WIDTH-1:0] IF_tlb_ppn_update;
+  logic IF_tlb_need_update;
+  logic [`VPN_WIDTH-1:0] IF_tlb_vpn_check;
+  logic sfence; // from ID_DECODER, for IM_TLB and DM_TLB
+
+
   MMU mod_IF_MMU (
       .clk_i(sys_clk),
       .rst_i(sys_rst),
@@ -258,8 +268,8 @@ module thinpad_top (
       .mem_cyc_i(IF_wbm_im_cyc),
       .mem_stb_i(IF_wbm_im_stb),
       .mem_sel_i(IF_wbm_im_sel),
-  .is_request_from_mem_i(1), // currently not used
-  .is_if_i(1), // this instance is for instruction fetches
+      .is_request_from_mem_i(1), // currently not used
+      .is_if_i(1), // this instance is for instruction fetches
       // to arbiter
       .mmu_addr_o(IF_mmu_addr),
       .mmu_wdata_o(IF_mmu_wdata),
@@ -277,7 +287,31 @@ module thinpad_top (
       .physical_addr_o(IF_mmu_physical_addr),
 
       .curr_privilege_mode_i(IF_priv),
-      .satp_i(IF_satp)
+      .satp_i(IF_satp),
+
+      // TLB interface
+      .vpn_check_o(IF_tlb_vpn_check),
+      .ppn_new_o(IF_tlb_ppn_update),
+      .need_tlb_update_o(IF_tlb_need_update),
+      .ppn_i(IF_tlb_ppn_check),
+      .tlb_hit_i(IF_tlb_hit)
+  );
+
+  TLB mod_IM_TLB (
+      .clk_i(sys_clk),
+      .rst_i(sys_rst),
+
+      // from MMU
+      .vpn_check_i(IF_tlb_vpn_check),
+      .need_update_i(IF_tlb_need_update),
+      .ppn_new_i(IF_tlb_ppn_update),
+
+      // to MMU
+      .tlb_hit_o(IF_tlb_hit),
+      .ppn_o(IF_tlb_ppn_check),
+
+      // from ID_DECODER for SFENCE.VMA
+      .sfence_i(sfence)
   );
 
     // IF_ID signals
@@ -392,7 +426,9 @@ module thinpad_top (
       .ID_exception_occur_o(ID_decode_exception_occur),
       .ID_exception_code_o(ID_decode_exception_code),
       .ID_exception_addr_o(ID_decode_exception_addr),
-      .interrupt_enable_i(ID_interrupt_enable)
+      .interrupt_enable_i(ID_interrupt_enable),
+
+      .sfence_o(sfence)
   );
 
   ID_RF mod_ID_RF (
@@ -731,6 +767,14 @@ module thinpad_top (
       .DM_store_page_fault_o(MEM_DM_store_page_fault)
   );
 
+  // DM_TLB signals
+  logic MEM_tlb_hit;
+  logic [`PPN_WIDTH-1:0] MEM_tlb_ppn_check;
+  logic [`PPN_WIDTH-1:0] MEM_tlb_ppn_update;
+  logic MEM_tlb_need_update;
+  logic [`VPN_WIDTH-1:0] MEM_tlb_vpn_check;
+
+
   MMU mod_DM_MMU (
     .clk_i(sys_clk),
     .rst_i(sys_rst),
@@ -740,8 +784,8 @@ module thinpad_top (
     .mem_cyc_i(MEM_wbm_dm_cyc),
     .mem_stb_i(MEM_wbm_dm_stb),
     .mem_sel_i(MEM_wbm_dm_sel),
-  .is_request_from_mem_i(1), // currently not used
-  .is_if_i(0), // data-memory requests (loads/stores)
+    .is_request_from_mem_i(1), // currently not used
+    .is_if_i(0), // data-memory requests (loads/stores)
     .mmu_addr_o(MEM_mmu_addr),
     .mmu_wdata_o(MEM_mmu_wdata),
     .mmu_we_o(MEM_mmu_we),
@@ -755,7 +799,29 @@ module thinpad_top (
     .mmu_page_fault_o(MEM_mmu_page_fault),
     .physical_addr_o(MEM_mmu_physical_addr),
     .curr_privilege_mode_i(MEM_priv),
-    .satp_i(MEM_satp)
+    .satp_i(MEM_satp),
+
+    // TLB interface
+    .vpn_check_o(MEM_tlb_vpn_check),
+    .ppn_new_o(MEM_tlb_ppn_update),
+    .need_tlb_update_o(MEM_tlb_need_update),
+    .ppn_i(MEM_tlb_ppn_check),
+    .tlb_hit_i(MEM_tlb_hit)
+  );
+
+  TLB mod_DM_TLB (
+    .clk_i(sys_clk),
+    .rst_i(sys_rst),
+
+    // from MMU
+    .vpn_check_i(MEM_tlb_vpn_check),
+    .need_update_i(MEM_tlb_need_update),
+    .ppn_new_i(MEM_tlb_ppn_update),
+    // to MMU
+    .tlb_hit_o(MEM_tlb_hit),
+    .ppn_o(MEM_tlb_ppn_check),
+    // from ID_DECODER for SFENCE.VMA
+    .sfence_i(sfence)
   );
 
     //VER2:CSR_INSTR

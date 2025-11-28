@@ -41,14 +41,21 @@ module MMU
 
     
     input logic [1:0] curr_privilege_mode_i, 
-    input logic [`ADDR_WIDTH-1:0] satp_i // from MEM_CSR
+    input logic [`ADDR_WIDTH-1:0] satp_i, // from MEM_CSR
+
+    // interact with TLB
+    output logic [`VPN_WIDTH-1:0] vpn_check_o,
+    output logic [`PPN_WIDTH-1:0] ppn_new_o,
+    output logic need_tlb_update_o,
+    input logic [`PPN_WIDTH-1:0] ppn_i,
+    input logic tlb_hit_i
 );
 
     typedef enum logic [2:0] {
         ST_IDLE,
         ST_WALK1,
         ST_WALK2,
-        ST_READ,
+        ST_READ, // read or write mem
         ST_DONE
     } state_t;
     state_t state, next_state;
@@ -73,6 +80,8 @@ module MMU
     // for data accesses (loads/stores) X bit is irrelevant. Use is_if_i to distinguish.
     assign page_fault_walk2 = pte.v == 0 || ((pte.r == 0) && (pte.w == 1)) || (is_if_i && (pte.x == 0)) || (pte.u == 0 && curr_privilege_mode_i == `PRIV_U);
 
+    assign vpn_check_o = {vpn1, vpn0};
+
     // state transition
     always_ff @(posedge clk_i) begin
         if (rst_i) begin
@@ -89,7 +98,11 @@ module MMU
             ST_IDLE: begin
                 if(mem_cyc_i && mem_stb_i) begin
                     if(translate_en) begin
-                        next_state = ST_WALK1;
+                        if(tlb_hit_i) begin
+                            next_state = ST_READ;
+                        end else begin
+                            next_state = ST_WALK1;
+                    end
                     end else begin
                         next_state = ST_READ;
                     end
@@ -143,17 +156,35 @@ module MMU
             mmu_ack_o <= 0;
             mmu_page_fault_o <= 0;
             physical_addr_o <= 0;
+            // ensure TLB update signals are cleared on reset
+            need_tlb_update_o <= 0;
+            ppn_new_o <= '0;
         end else begin
+            // default: TLB update is a pulse; clear each cycle unless set below
+            need_tlb_update_o <= 0;
+            ppn_new_o <= '0;
             case(state) 
                 ST_IDLE: begin
                     if (mem_cyc_i && mem_stb_i) begin
                         if(translate_en) begin
-                            mmu_addr_o <= {satp.ppn[`PPN_WIDTH-3:0], vpn1, 2'b0}; // first level page table entry address
-                            mmu_wdata_o <= 0;
-                            mmu_we_o <= 0; // read
-                            mmu_cyc_o <= 1;
-                            mmu_stb_o <= 1;
-                            mmu_sel_o <= 4'b1111;
+                            if (tlb_hit_i) begin
+                                // TLB hit, use ppn_i to form physical address
+                                mmu_addr_o <= {ppn_i[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
+                                physical_addr_o <= {ppn_i[`PPN_WIDTH-3:0], mem_addr_i[`VA_VPO_HIGH:0]};
+                                mmu_wdata_o <= mem_wdata_i;
+                                mmu_we_o <= mem_we_i;
+                                mmu_cyc_o <= 1;
+                                mmu_stb_o <= 1;
+                                mmu_sel_o <= mem_sel_i;
+                            end else begin
+                                // first level page table entry address
+                                mmu_addr_o <= {satp.ppn[`PPN_WIDTH-3:0], vpn1, 2'b0}; 
+                                mmu_wdata_o <= 0;
+                                mmu_we_o <= 0; // read
+                                mmu_cyc_o <= 1;
+                                mmu_stb_o <= 1;
+                                mmu_sel_o <= 4'b1111;
+                            end
                         end else begin
                             // no translation
                             mmu_addr_o <= mem_addr_i;
@@ -211,6 +242,9 @@ module MMU
                             mmu_cyc_o <= 1;
                             mmu_stb_o <= 1;
                             mmu_sel_o <= mem_sel_i;
+                            // indicate TLB needs to be updated
+                            need_tlb_update_o <= 1;
+                            ppn_new_o <= pte.ppn;
                         end
                     end
                 end

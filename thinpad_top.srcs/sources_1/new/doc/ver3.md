@@ -214,3 +214,12 @@ ST_IDLE:
           2. 否则，计算出一级页表的物理地址，发送读请求，进入ST_WALK1
       2. 否则，复制来自IF_IM的请求，直接进入ST_MEM
 
+## 测试
+```bash
+>> g
+addr: 0x800010c4 // 关闭时钟中断测试UTEST_CRYPTONIGHT
+
+elapsed time: 17.768s
+```
+可以看到时间从30s左右减少到17s
+

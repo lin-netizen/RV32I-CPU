@@ -47,7 +47,10 @@ module ID_DECODER(
     output logic ID_exception_occur_o,
     output logic[`XLEN-1:0] ID_exception_code_o,
     output logic[`XLEN-1:0] ID_exception_addr_o,
-    input wire interrupt_enable_i
+    input wire interrupt_enable_i,
+
+    // SFENCE.VMA signal
+    output logic sfence_o
 );
 
     logic [6:0] opcode;
@@ -108,6 +111,7 @@ module ID_DECODER(
     assign tmp_exception_occur = interrupt_enable_i & (illegal_inst_type | func3_error | func7_error | priv_error | ctz_error);
     
     always_comb begin
+        sfence_o = 0;
         if(tmp_exception_occur)begin
             ID_exception_occur_o = tmp_exception_occur;
             ID_exception_code_o = `E_INST_ILLEGAL;
@@ -448,6 +452,8 @@ module ID_DECODER(
 
                                 ID_rf_wen_o = 0;
                                 ID_rf_waddr_o = 0;
+
+                                sfence_o = 1;
                             end else begin
                                 rf_addr_a_o = 0;
                                 rf_addr_b_o = 0;
